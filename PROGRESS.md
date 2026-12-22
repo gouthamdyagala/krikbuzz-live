@@ -41,3 +41,10 @@ A fresh local Git repo contains a Node 24 / TypeScript backend using Express, ws
 ### Reproduce the local backend checks
 
 Use Node 24.13 or newer. Run `npm ci` once, `npm test` for the isolated tests, then `npm start` for the API. With that server running, use a second terminal for `npm run load`. The API health endpoint is `http://localhost:3000/api/health`. The latency check uses the time difference between a server timestamp and client receipt. The local run uses the same host clock. Remote checks need synchronized clocks.
+
+## 22 December | Day 2
+
+- [x] Connected React to the live demo with a responsive scoreboard, feed filters, batting and bowling tables, current players and over chart. Expanded the snapshot window to 300 events to match the client.
+- [x] Production build passed. Reviewed Chromium screenshots at 1240 x 850 and 375 x 810. Mobile document width was 375px. Tab and Enter opened the scorecard.
+- [x] Simulated offline and online events with browser networking disabled for 5.9 seconds. The client recovered from sequence 53 to the server head at 56. This checks local recovery, not a physical network outage.
+- [ ] Fan controls remain drafts for 23 December. Live Groq, offline page reload, deployment and public load testing are pending.

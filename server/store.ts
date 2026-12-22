@@ -75,7 +75,7 @@ export function createStore(dir: string) {
     db.prepare('INSERT OR REPLACE INTO summaries VALUES (?,?)').run(summary.innings, JSON.stringify(summary))
   }
   function snapshot() {
-    const recent = balls(Math.max(0,ball.seq-60)).filter(b => b.innings===ball.innings)
+    const recent = balls(Math.max(0,ball.seq-300)).filter(b => b.innings===ball.innings)
     const chat = db.prepare('SELECT c.id,u.name,c.text,c.timestamp FROM chat c JOIN users u ON c.user=u.id ORDER BY c.id DESC LIMIT 60').all().reverse()
     const summary = db.prepare('SELECT payload FROM summaries ORDER BY innings DESC LIMIT 1').get()
     return { id: 'demo', name: 'India vs Australia', ball, card, recent, chat, next: nextPick(ball), leaderboard: board(), summary: summary && JSON.parse(String(summary.payload)) }
@@ -83,3 +83,4 @@ export function createStore(dir: string) {
   return {db, balls, tick, snapshot, board, get ball(){return ball}, get card(){return card}, updateLine, saveSummary}
 }
 export type Store = ReturnType<typeof createStore>
+

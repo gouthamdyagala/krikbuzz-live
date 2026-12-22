@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react'
+import { advance, type Ball, type Card, type Rank, type Chat, type Summary, type User } from '../shared/cricket.ts'
+
+export type Snapshot = { ball: Ball; card: Card; recent: Ball[]; leaderboard: Rank[]; chat: Chat[]; summary?: Summary; groq: boolean }
+export type Session = { token:string; user:User }
+export const match = '/api/matches/demo'
+export function saved<T>(key:string): T | null {
+  try {return JSON.parse(localStorage.getItem(key) || 'null')} catch { return null }
+}
+export function save(key:string,value:unknown) {
+  try {localStorage.setItem(key,JSON.stringify(value))} catch { /* Storage may be disabled. */ }
+}
+export async function api(path:string, body?:object, token?:string) {
+  const headers:Record<string,string> = {'Content-Type':'application/json'}
+  if (token) headers.Authorization = 'Bearer '+token
+  const response = await fetch(path, {headers, method:body?'POST':'GET',body:JSON.stringify(body),signal:AbortSignal.timeout(10000)})
+  if (response.status === 204) return
+  const data = await response.json()
+  if (!response.ok) {
+    if (response.status===401 && token) window.dispatchEvent(new Event('expired'))
+    throw Error(data.error || 'Please try again.')
+  }
+  return data
+}
+export const message = (e:unknown)=> e instanceof Error && e.name==='Error' ? e.message : 'Connection interrupted. Try again.'
+
+export function useMatch() {
+  const [data,setData] = useState(()=>saved<Snapshot>('score-v1'))
+  const [status,setStatus] = useState<'Live'|'Offline'|'Connecting'>('Connecting')
+  useEffect(()=>{
+    let state = data, closed = false, socket:WebSocket | undefined, timer:number, attempts=0
+    let live = false
+    function update(next:Snapshot) {
+      state = next
+      setData(next)
+      save('score-v1',{...next,chat:[],leaderboard:[]})
+    }
+    function retry() {
+      if (closed) return
+      live = false
+      setStatus('Offline')
+      clearTimeout(timer)
+      timer = window.setTimeout(connect,Math.min(10000,500*2**attempts++))
+    }
+    async function connect() {
+      clearTimeout(timer)
+      if (closed || (socket && socket.readyState < 2)) return
+      try {
+        if (!state) update(await api(match))
+        if (closed) return
+        const url = new URL('/ws',location.href)
+        url.protocol = location.protocol==='https:'?'wss:':'ws:'
+        url.search = 'matchId=demo&since='+state!.ball.seq
+        const ws = socket = new WebSocket(url)
+        ws.onclose = event => {
+          if (socket!==ws) return
+          if (event.code===1008) state=null
+          retry()
+        }
+        ws.onmessage = event => {
+          if (closed || !state || socket!==ws) return
+          const msg = JSON.parse(event.data)
+          if (msg.type==='ball') {
+            const ball:Ball = msg
+            if (ball.seq <= state.ball.seq) return
+            if (ball.seq !== state.ball.seq+1) return ws.close()
+            const {card} = advance(state.ball, state.card, ball.outcome)
+            const recent = ball.innings===state.ball.innings ? [...state.recent,ball].slice(-300) : [ball]
+            const next = {...state,ball,card,recent}
+            if (!live) {state=next; return}
+            update(next)
+            if (ball.outcome==='W' && saved('wickets') && 'Notification' in window && Notification.permission==='granted') {
+              navigator.serviceWorker?.getRegistration().then(reg=>reg?.showNotification('Wicket! '+ball.batter+' out',{
+                body:ball.commentary, icon:'/ball.svg'
+              }))
+            }
+          } else if (msg.type==='ready') {
+            live=true
+            attempts=0
+            setStatus('Live')
+            update(state)
+            // Refresh non-ball events missed while disconnected. Never rewind the score.
+            void api(match).then((fresh:Snapshot)=>{
+              if (!closed && socket===ws && state && fresh.ball.seq===state.ball.seq) {
+                const chat = [...fresh.chat,...state.chat.filter(m=>m.id>(fresh.chat.at(-1)?.id??0))].slice(-60)
+                update({...fresh,chat})
+              }
+            }).catch(()=>{})
+          } else if (msg.type==='leaderboard') update({...state,leaderboard:msg.leaderboard})
+          else if (msg.type==='chat') update({...state,chat:[...state.chat,msg.message].slice(-60)})
+          else if (msg.type==='summary') update({...state,summary:msg.summary})
+          else if (msg.type==='commentary') {
+            const amend=(b:Ball)=>b.seq===msg.seq?{...b,commentary:msg.commentary,ai:true}:b
+            update({...state,ball:amend(state.ball),recent:state.recent.map(amend)})
+          }
+        }
+      } catch {retry()}
+    }
+    function offline() {socket?.close(); retry()}
+    window.addEventListener('online',connect)
+    window.addEventListener('offline',offline)
+    void connect()
+    return ()=>{closed=true; clearTimeout(timer); socket?.close(); window.removeEventListener('online',connect);window.removeEventListener('offline',offline)}
+  },[])
+  return {data,status}
+}
