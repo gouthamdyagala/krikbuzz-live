@@ -1,0 +1,116 @@
+/* Fan navigation and controls */
+button:disabled{cursor:default}
+button svg{flex-shrink:0}
+button:disabled:hover{background:inherit}
+.spread,.predict h2,.chat h2,.composer,.chatline,.avatar{
+  display:flex;align-items:center;gap:10px
+}
+.spread{justify-content:space-between}
+.fanColumn h2{font-size:17px;letter-spacing:-.4px}
+.fanColumn h2 svg,.empty svg{color:#6039da}
+.primary,.accountButton,.join,.quick button{
+  border-radius:11px;min-height:42px;justify-content:center;gap:8px;
+  font-size:14px;font-weight:650;padding:10px 16px
+}
+.primary{background:#6039da;color:white}
+.primary:hover{background:#4f29c5}
+.primary:disabled,.primary:disabled:hover{background:#e6e4ef;color:#5f5b70}
+.accountButton,.join,.quick button{background:#f1eeff;color:#5131bb}
+.accountButton:hover,.join:hover,.quick button:hover{background:#e9e4ff}
+.accountButton span{max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.boardButton{border-radius:10px;margin-left:8px;color:#545974}
+.quick{display:none}
+.notice{background:#fff1cf;color:#694103;padding:12px 16px;border-radius:12px;margin:0 0 12px}
+.matchColumn,.fanColumn{min-width:0;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.players>div+div{padding-left:24px;border-left:1px solid #e8eaf2}
+.players article{padding:10px 0 4px}
+.players h3{margin-bottom:6px}
+.players article+article{border:0}
+.panel p[role=alert],dialog p[role=alert]{font-size:13px;color:#ae2043;line-height:1.5}
+
+/* Predictions */
+.predict,.chat{padding:20px}
+.predict{background:linear-gradient(128deg,#f8f6ff,#fff 70%);border-color:#ded7fa}
+.predict>p{font-size:13px;line-height:1.6;color:#565970}
+.predict b{color:#302451}
+.help{color:#63617a;padding:9px;margin:-5px -7px -5px 0;border-radius:50%}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0 12px}
+.choices button{
+  background:#fff;color:#312d47;border:1px solid #d9d6e9;border-radius:10px;
+  min-height:45px;font-weight:700;font-size:16px;justify-content:center;font-variant-numeric:tabular-nums
+}
+.choices button:hover:enabled,.choices button[aria-pressed=true]{
+  color:#5427ce;background:#eee9ff;border-color:#734aea;box-shadow:inset 0 0 0 1px #734aea
+}
+.predict .primary{width:100%}
+.primary.confirmed:disabled{background:#ddf6ed;color:#076548}
+.pickStatus p{font-size:12px;color:#52586f;margin-top:12px}
+.pickStatus b{float:right;color:#076548}
+
+/* Public chat */
+.log{height:231px;overflow-y:auto;overscroll-behavior:contain;margin:16px -5px 0;padding:0 5px}
+.empty{height:100%;display:flex;flex-direction:column;gap:8px;text-align:center;align-items:center;justify-content:center}
+.empty span{font-size:13px;color:#626780}
+.chatline{align-items:flex-start;line-height:1.5;margin-bottom:17px;font-size:13px;overflow-wrap:anywhere}
+.chatline p{color:#353952;margin-top:1px;white-space:pre-wrap}
+time{font-size:11px;color:#686d80;white-space:nowrap;margin-left:3px}
+.avatar{justify-content:center;flex:none;border-radius:50%;width:32px;height:32px;background:#f0ebff;color:#5935c8;font-weight:700}
+.chatline:nth-child(even) .avatar{background:#dcf5f3;color:#096a61}
+.composer{border-top:1px solid #e9eaf4;padding-top:14px;gap:7px}
+input{font:inherit;min-width:0;width:100%;border:1px solid #d6d7e6;border-radius:10px;padding:0 12px;height:44px;background:white;color:#161831}
+.composer .primary{padding:12px;height:44px;width:44px}
+.join{width:100%}
+.chat [role=alert]{margin-top:12px}
+
+/* Account, rules and rankings */
+dialog{padding:0;border:none;border-radius:20px;width:min(430px,94vw);color:inherit;box-shadow:0 24px 100px #100a3630;max-height:90dvh}
+dialog::backdrop{background:#12102e85;backdrop-filter:blur(4px)}
+body:has(dialog[open]){overflow:hidden}
+.modalBody{padding:26px;overflow-wrap:anywhere}
+.modalBody .spread button{border-radius:50%;margin:-6px}
+.modalBody p{line-height:1.6;margin:12px 0;color:#535872}
+.auth{display:grid;margin-top:22px;gap:18px}
+.auth label{font-size:13px;font-weight:650}
+.auth input{margin-top:7px;font-size:16px;font-weight:400}
+.auth [role=alert]{margin:0}
+.link{margin:10px auto -6px;color:#5533c6;font-weight:600;border-radius:10px}
+.ranks{margin-top:20px;font-variant-numeric:tabular-nums}
+.ranks th{color:#666782;font-weight:550;font-size:12px}
+.ranks td,.ranks th{padding:13px 7px}
+.ranks td:first-child{max-width:160px}
+.ranks td span{color:#646880}
+.ranks .mine{color:#5427ce;background:#f2efff;font-weight:650}
+
+@media(max-width:920px){
+  .boardButton{margin-left:auto}
+  .refresh{margin-left:0}
+  header small{display:none}
+  .quick{display:flex;gap:9px;margin-top:12px}
+  .quick button{flex:1;border:1px solid #ded7fa;font-size:13px;padding:7px;gap:6px;white-space:nowrap}
+  .quick button[aria-expanded=true]{background:#6039da;color:white;border-color:#6039da}
+  .quick [aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+  .layout{margin-top:12px;gap:12px;grid-template-columns:minmax(0,1fr)}
+  .fanColumn{grid-row:1}
+  .fanColumn:not([data-open]),.fanColumn:not([data-open=predict]) .predict,.fanColumn:not([data-open=chat]) .chat{display:none}
+  .composer input{font-size:16px}
+  .chat,.predict{padding:16px}
+}
+@media(max-width:690px){
+  .refresh,.boardButton span{display:none}
+  .boardButton{border-radius:50%;border:1px solid #dddfea}
+  .accountButton,.signIn{min-height:38px;padding:8px 11px;font-size:13px}
+  .accountButton span{max-width:72px}
+  .players{grid-template-columns:1fr;gap:18px;padding:17px}
+  .players>div+div{padding:16px 0 0;border-left:0;border-top:1px solid #e8eaf2}
+  .matchColumn{gap:12px}
+  .modalBody{padding:20px}
+}
+@media(max-width:365px){
+  h1{font-size:18px;gap:6px}
+  header img{width:30px}
+  header>div{gap:6px}
+  .quick button{font-size:12px;gap:4px}
+  .accountButton span{max-width:60px}
+  .ranks td,.ranks th{padding:10px 4px}
+}

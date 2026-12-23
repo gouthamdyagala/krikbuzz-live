@@ -1,39 +1,84 @@
-import {createRoot} from 'react-dom/client'
-import {Radio, UserRound, Crosshair, RefreshCw} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { ChevronDown, Crosshair, MessageCircle, Radio, RefreshCw, Target, Trophy, UserRound } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
-import {Hero,MatchPanel} from './Match'
-import {useMatch} from './live'
-import {overs} from '../shared/cricket'
+import './fans.css'
+import { Hero, MatchPanel } from './Match'
+import { Account, useSession } from './Account'
+import { Board, ChatBox, Predict } from './Fans'
+import { useMatch, type Snapshot } from './live'
+import { nextPick, overs } from '../shared/cricket'
+
+function Players({card,ball}:Snapshot) {
+  const bowler=card.bowl.find(p=>p.name===ball.bowler)!
+  return <aside className="panel players">
+    <div>
+      <h3><UserRound size={18}/>At the crease</h3>
+      {ball.end?'Innings complete':[card.strike,card.partner].map(i=>{
+        const p=card.bat[i]
+        return <article key={i}><strong>{p.name}{i===card.strike?' *':''}</strong><b>{p.runs} ({p.balls})</b>
+          <small>{p.fours} {p.fours===1?'four':'fours'} · {p.sixes} {p.sixes===1?'six':'sixes'}</small></article>
+      })}
+    </div>
+    <div>
+      <h3><Crosshair size={18}/>Last bowler</h3>
+      <article><strong>{bowler.name}</strong><b>{bowler.wickets}/{bowler.runs}</b><small>{overs(bowler.balls)} overs</small></article>
+    </div>
+  </aside>
+}
 
 function App(){
   const {data,status}=useMatch()
-  if(!data)return <main role="status">{status==='Offline'?'Match unavailable. Retrying…':'Connecting to the match…'} <button onClick={()=>location.reload()}>Retry</button></main>
-  const {card,ball}=data
-  const bowler=card.bowl.find(p=>p.name===ball.bowler)!
+  const {session,replace,expired}=useSession()
+  const [dialog,show]=useState<'account'|'board'|null>(null)
+  const [mobile,expand]=useState<'predict'|'chat'|null>(null)
+  useEffect(()=>{
+    if (mobile) document.getElementById(mobile)?.focus({preventScroll:true})
+  },[mobile])
+  const close=()=>show(null)
+  const fan={session,login:()=>show('account'),live:status==='Live'}
+  if(!data) return <main role="status">
+    {status==='Offline'?'Match unavailable. Retrying…':'Connecting to the match…'}
+    <button onClick={()=>location.reload()}>Retry</button>
+  </main>
   return <>
-    <header><div><img src="/ball.svg" alt=""/>Krikbuzz<span>Live</span>
+    <header><div>
+      <h1><img src="/ball.svg" alt=""/>Krikbuzz<span>Live</span></h1>
       <small><Radio size={18}/> Match centre</small>
-      <button onClick={()=>location.reload()} aria-label="Refresh match"><RefreshCw size={17}/></button>
+      <button className="boardButton" onClick={()=>show('board')} aria-label="Leaderboard" title="Leaderboard">
+        <Trophy size={18}/><span>Leaderboard</span>
+      </button>
+      <button className="refresh" onClick={()=>location.reload()} aria-label="Refresh match"><RefreshCw size={17}/></button>
+      <button className={session?'accountButton':'primary signIn'} onClick={fan.login} aria-label={session?'Account for '+session.user.name:'Sign in'}>
+        <UserRound size={17}/><span>{session?.user.name ?? 'Sign in'}</span>
+      </button>
     </div></header>
     <main>
-      {status==='Offline'&&<p role="alert">Offline · Showing the last saved score. Reconnecting…</p>}
+      {status==='Offline'&&<p className="notice" role="alert">Offline · Showing the last saved score. Reconnecting…</p>}
+      {expired&&<p className="notice" role="alert">Your session expired. Sign in again to predict or chat.</p>}
       <Hero data={data} status={status}/>
+      <div className="quick">
+        <button aria-expanded={mobile==='predict'} aria-controls="predict" onClick={()=>expand(mobile==='predict'?null:'predict')}>
+          <Target size={17}/>Predict over {nextPick(data.ball).over}<ChevronDown size={15}/>
+        </button>
+        <button aria-expanded={mobile==='chat'} aria-controls="chat" onClick={()=>expand(mobile==='chat'?null:'chat')}>
+          <MessageCircle size={17}/>Fan chat<ChevronDown size={15}/>
+        </button>
+      </div>
       <div className="layout">
-        <MatchPanel data={data}/>
-        <aside className="panel">
-          <h3><UserRound/>At the crease</h3>
-          {ball.end?'Innings complete':[card.strike,card.partner].map(i=>{
-            const p=card.bat[i]
-            return <article key={i}><strong>{p.name}{i===card.strike?' *':''}</strong><b>{p.runs} ({p.balls})</b>
-              <small>{p.fours} {p.fours===1?'four':'fours'} · {p.sixes} {p.sixes===1?'six':'sixes'}</small></article>
-          })}
-          <h3><Crosshair/>Last bowler</h3>
-          <article><strong>{bowler.name}</strong><b>{bowler.wickets}/{bowler.runs}</b><small>{overs(bowler.balls)} overs</small></article>
-        </aside>
+        <div className="matchColumn">
+          <MatchPanel data={data}/>
+          <Players {...data}/>
+        </div>
+        <div className="fanColumn" data-open={mobile}>
+          <Predict ball={data.ball} {...fan}/>
+          <ChatBox key={session?.user.id ?? 'guest'} chat={data.chat} {...fan}/>
+        </div>
       </div>
     </main>
+    {dialog==='board'&&<Board ranks={data.leaderboard} userId={session?.user.id} close={close}/>}
+    {dialog==='account'&&<Account session={session} done={s=>{replace(s);close()}} close={close}/>}
   </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
-

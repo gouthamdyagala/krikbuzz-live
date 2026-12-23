@@ -75,9 +75,7 @@ export async function createApp(dir = process.env.DATA_DIR || './data', interval
   })
   api.get('/leaderboard',(_req,res)=>{res.json({leaderboard:store.board()})})
   api.get('/predictions',authenticate,(_req,res)=>{
-    const {innings,over} = nextPick(store.ball)
-    const pick = db.prepare('SELECT bucket FROM picks WHERE user=? AND innings=? AND over=?').get(res.locals.user.id,innings,over)
-    res.json({innings,over,bucket:pick?.bucket ?? null})
+    res.json(store.fanPicks(res.locals.user.id))
   })
   api.post('/predictions',authenticate,(req,res)=>{
     const {innings,over,bucket} = req.body ?? {}

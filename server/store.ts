@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { advance, initial, nextPick, points, randomOutcome, type Ball, type Bucket, type Card, type Outcome, type Summary } from '../shared/cricket.ts'
+import { advance, initial, nextPick, overFinished, points, randomOutcome, type Ball, type Bucket, type Card, type Outcome, type Summary } from '../shared/cricket.ts'
 
 export function createStore(dir: string) {
   mkdirSync(dir, { recursive: true })
@@ -21,6 +21,7 @@ export function createStore(dir: string) {
     CREATE TABLE IF NOT EXISTS picks(
       user INTEGER REFERENCES users, innings INTEGER, over INTEGER, bucket TEXT, points INTEGER,
       PRIMARY KEY(innings,over,user));
+    CREATE INDEX IF NOT EXISTS fan_results ON picks(user, innings DESC, over DESC) WHERE points IS NOT NULL;
     CREATE TABLE IF NOT EXISTS chat(
       id INTEGER PRIMARY KEY, user INTEGER REFERENCES users, text TEXT, timestamp INTEGER);
     CREATE INDEX IF NOT EXISTS recent_chat ON chat(user,timestamp);
@@ -37,10 +38,19 @@ export function createStore(dir: string) {
       FROM picks p JOIN users u ON p.user=u.id WHERE p.points IS NOT NULL
       GROUP BY u.id ORDER BY points DESC, correct DESC, u.id LIMIT 100`).all()
   }
+  function fanPicks(user: number) {
+    const target = nextPick(ball)
+    const lookup = db.prepare('SELECT innings,over,bucket FROM picks WHERE user=? AND innings=? AND over=?')
+    const open = lookup.get(user,target.innings,target.over)
+    const playing = overFinished(ball) ? null : lookup.get(user,ball.innings,ball.over)
+    const latest = db.prepare(`SELECT innings,over,bucket,points FROM picks
+      WHERE user=? AND points IS NOT NULL ORDER BY innings DESC, over DESC LIMIT 1`).get(user)
+    return {...target, bucket:open?.bucket ?? null, playing:playing ?? null, latest:latest ?? null}
+  }
   function tick(outcome: Outcome = randomOutcome(), timestamp?: number) {
     const next = advance(ball, card, outcome, timestamp)
     const b = next.ball
-    const settle = b.end || (b.legal && b.ball === 6)
+    const settle = overFinished(b)
     db.exec('BEGIN IMMEDIATE')
     try {
       db.prepare('INSERT INTO balls VALUES (?,?)').run(b.seq, JSON.stringify(b))
@@ -80,7 +90,7 @@ export function createStore(dir: string) {
     const summary = db.prepare('SELECT payload FROM summaries ORDER BY innings DESC LIMIT 1').get()
     return { id: 'demo', name: 'India vs Australia', ball, card, recent, chat, next: nextPick(ball), leaderboard: board(), summary: summary && JSON.parse(String(summary.payload)) }
   }
-  return {db, balls, tick, snapshot, board, get ball(){return ball}, get card(){return card}, updateLine, saveSummary}
+  return {db, balls, tick, snapshot, board, fanPicks, get ball(){return ball}, get card(){return card}, updateLine, saveSummary}
 }
 export type Store = ReturnType<typeof createStore>
 

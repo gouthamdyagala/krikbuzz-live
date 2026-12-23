@@ -48,3 +48,20 @@ Use Node 24.13 or newer. Run `npm ci` once, `npm test` for the isolated tests, t
 - [x] Production build passed. Reviewed Chromium screenshots at 1240 x 850 and 375 x 810. Mobile document width was 375px. Tab and Enter opened the scorecard.
 - [x] Simulated offline and online events with browser networking disabled for 5.9 seconds. The client recovered from sequence 53 to the server head at 56. This checks local recovery, not a physical network outage.
 - [ ] Fan controls remain drafts for 23 December. Live Groq, offline page reload, deployment and public load testing are pending.
+
+## 23 December | Day 3
+
+Fans can now sign up, sign in and out, predict a range, view their open and last scored picks, follow the leaderboard and send chat messages. Sessions survive a refresh in the same tab. The phone layout has expandable prediction and chat panels below the score. The trophy opens the live leaderboard.
+
+### Verified locally
+
+- [x] `npm.cmd run build` passed TypeScript and the production build. `npm.cmd test` passed 8/8 tests including database restart, duplicate submissions and voiding an unplayed over.
+- [x] `npm.cmd run test:fans` used installed Chrome with two isolated fans and an extra tab. Tested invalid login, sign-up, reload, expiry, logout, login again, and rejection of a conflicting pick from the second tab. The second tab showed the original selection after HTTP 409.
+- [x] An opening wide locked the over without consuming a legal ball. A wide and six singles made 7 runs. The live leaderboard awarded 10 for 6-10 and 3 for 11+ while the dialog was open. A separate test checked that a no-ball on delivery six does not settle an over.
+- [x] Two-way chat worked. Local moderation rejected an insult with 422. Attempt six in ten seconds returned 429 without blocking the other fan. Reconnection recovered chat posted while the browser was offline.
+- [x] Reviewed desktop and phone previews in `output/playwright/day3-*.png`. Checked phone widths of 375 and 320 pixels. Browser tests use a temporary database, scripted deliveries, and no live provider.
+- [x] Separate local WebSocket regression test with timed deliveries received 250/250 messages for 50 clients, p95 9 ms, maximum 10 ms. A reconnect replayed two balls before the next live one. Public hosting latency remains unknown.
+
+### Next milestone
+
+- [ ] Live Groq calls are unverified. The previously drafted question component is preserved separately in `src/Ask.tsx` for 24 December. Configure a private server-side key before live testing. Offline reload, hosting and public-link verification remain later milestones.

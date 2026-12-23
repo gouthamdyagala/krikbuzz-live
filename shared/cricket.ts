@@ -36,6 +36,12 @@ export type Rank = { id: number; name: string; points: number; correct: number; 
 export type Summary = { innings: number; highlights: string[]; ai: boolean }
 export type User = { id: number; name: string; role: 'fan' | 'admin' }
 export type PickOver = { innings: number; over: number }
+export type FanPicks = PickOver & {
+  bucket: Bucket | null
+  playing: (PickOver & { bucket: Bucket }) | null
+  latest: (PickOver & { bucket: Bucket; points: number }) | null
+}
+export const overFinished = (b: Ball) => b.end || (b.legal && b.ball === 6)
 export const batting = (innings: number) => teams[(innings - 1) % 2]
 export const bowling = (innings: number) => teams[innings % 2]
 export const overLimit = 20

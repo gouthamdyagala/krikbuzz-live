@@ -10,6 +10,13 @@ export function saved<T>(key:string): T | null {
 export function save(key:string,value:unknown) {
   try {localStorage.setItem(key,JSON.stringify(value))} catch { /* Storage may be disabled. */ }
 }
+export class ApiError extends Error {
+  status: number
+  constructor(status:number, detail:string) {
+    super(detail)
+    this.status = status
+  }
+}
 export async function api(path:string, body?:object, token?:string) {
   const headers:Record<string,string> = {'Content-Type':'application/json'}
   if (token) headers.Authorization = 'Bearer '+token
@@ -17,8 +24,9 @@ export async function api(path:string, body?:object, token?:string) {
   if (response.status === 204) return
   const data = await response.json()
   if (!response.ok) {
-    if (response.status===401 && token) window.dispatchEvent(new Event('expired'))
-    throw Error(data.error || 'Please try again.')
+    if (response.status===401 && token) window.dispatchEvent(new CustomEvent('expired',{detail:token}))
+    const retry = response.headers.get('Retry-After')
+    throw new ApiError(response.status, retry ? 'Too many requests. Try again in '+retry+'s.' : data.error || 'Please try again.')
   }
   return data
 }
@@ -52,6 +60,7 @@ export function useMatch() {
         url.protocol = location.protocol==='https:'?'wss:':'ws:'
         url.search = 'matchId=demo&since='+state!.ball.seq
         const ws = socket = new WebSocket(url)
+        let boardUpdated = false
         ws.onclose = event => {
           if (socket!==ws) return
           if (event.code===1008) state=null
@@ -81,13 +90,19 @@ export function useMatch() {
             update(state)
             // Refresh non-ball events missed while disconnected. Never rewind the score.
             void api(match).then((fresh:Snapshot)=>{
-              if (!closed && socket===ws && state && fresh.ball.seq===state.ball.seq) {
-                const chat = [...fresh.chat,...state.chat.filter(m=>m.id>(fresh.chat.at(-1)?.id??0))].slice(-60)
-                update({...fresh,chat})
-              }
+              if (closed || socket!==ws || !state) return
+              // A ball or chat may have arrived while the HTTP snapshot was in flight.
+              const chat = [...fresh.chat,...state.chat.filter(m=>m.id>(fresh.chat.at(-1)?.id??0))].slice(-60)
+              const leaderboard = boardUpdated ? state.leaderboard : fresh.leaderboard
+              const base = fresh.ball.seq===state.ball.seq ? fresh : state
+              update({...base,chat,leaderboard})
             }).catch(()=>{})
-          } else if (msg.type==='leaderboard') update({...state,leaderboard:msg.leaderboard})
-          else if (msg.type==='chat') update({...state,chat:[...state.chat,msg.message].slice(-60)})
+          } else if (msg.type==='leaderboard') {
+            boardUpdated = true
+            update({...state,leaderboard:msg.leaderboard})
+          } else if (msg.type==='chat' && msg.message.id > (state.chat.at(-1)?.id ?? 0)) {
+            update({...state,chat:[...state.chat,msg.message].slice(-60)})
+          }
           else if (msg.type==='summary') update({...state,summary:msg.summary})
           else if (msg.type==='commentary') {
             const amend=(b:Ball)=>b.seq===msg.seq?{...b,commentary:msg.commentary,ai:true}:b
