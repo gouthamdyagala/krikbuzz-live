@@ -118,7 +118,10 @@ export async function createApp(dir = process.env.DATA_DIR || './data', interval
     const q = typeof req.body?.question === 'string' && req.body.question.trim()
     if (!q || q.length>300) return void res.status(400).json({error:'Enter a question up to 300 characters.'})
     const ball = store.ball
-    res.json({...await ai.ask(q,ball,store.card),seq:ball.seq,innings:ball.innings})
+    const result=await ai.ask(q,ball,store.card)
+    // The simulator may advance while Groq responds. Cite the original ball.
+    const source=result.supported?{score:ball.score,wickets:ball.wickets,legalBalls:ball.legalBalls}:null
+    res.json({...result,seq:ball.seq,innings:ball.innings,source})
   })
   api.post('/simulate',authenticate,limiter(15,10000),(_req,res)=>{
     if (res.locals.user.role!=='admin') return void res.status(403).json({error:'Admin only.'})

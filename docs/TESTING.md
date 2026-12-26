@@ -10,7 +10,8 @@ Use the [local setup](../README.md#run-locally). Run the following commands from
 | --- | --- | --- |
 | `npm ci` | Node.js 24.13 or newer in the 24.x line and npm | Dependencies installed from the lockfile |
 | `npm run build` | Installed dependencies | TypeScript passes and Vite writes `dist/index.html` |
-| `npm test` | Installed dependencies | 21 passing tests including push enrollment and encrypted requests |
+| `npm test` | Installed dependencies | 32 tests including push encryption, concurrent picks, offline validation and delayed answers |
+| `npm run test:accessibility` | Built client and installed Chrome | axe-core on six views plus keyboard focus and wicket announcement assertions |
 | `npm run test:bonus` | Built client and installed Chrome | Installability, offline reopening, recovery, simulated voice and push |
 | `npm run test:fans` | Built client and installed Chrome | Multi-session browser assertions and screenshots under `output/playwright/` |
 | `npm start` | Built client | [Health](http://localhost:3000/api/health) returns `{"status":"ok"}` and the [match](http://localhost:3000/) updates |

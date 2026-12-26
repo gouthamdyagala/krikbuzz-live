@@ -101,7 +101,9 @@ export const refusal='I can’t answer that from the current innings. Try asking
 const styles=remember<string>()
 export async function ask(question:string,ball:Ball,card:Card) {
   // Exact, whole-question scope. No model can turn an unsupported premise into a fact.
-  const q=question.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+  // Preserve unfamiliar words and digits. Dropping them could make a question
+  // about a different day or player look like a request for the current score.
+  const q=question.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim()
     .replace(/^(?:please )?(?:tell me |show me |give me )?/,'')
     .replace(/^(?:what (?:is |s ))?(?:the )?(?:current |live )?/,'')
     .replace(/ (?:right now|so far|currently|today|(?:in |of |for )?(?:this|the current) innings)$/,'')
@@ -114,10 +116,10 @@ export async function ask(question:string,ball:Ball,card:Card) {
     const name=n.toLowerCase()
     return questionAbout(name)
   }))
-  if (!topic && !player) return {answer:refusal,ai:false}
+  if (!topic && !player) return {answer:refusal,ai:false,supported:false}
   if (player && !player.balls && !player.runs) {
     const atCrease=player===card.bat[card.strike] || player===card.bat[card.partner]
-    return {answer:player.name+(atCrease?' has not faced a ball.':ball.end?' did not bat.':' has not batted yet.'),ai:false}
+    return {answer:player.name+(atCrease?' has not faced a ball.':ball.end?' did not bat.':' has not batted yet.'),ai:false,supported:true}
   }
   const data=facts(ball,card)
   const fact=topic ? data[topic] : player!.name+' has '+player!.runs+(player!.runs===1?' run':' runs')+' off '+player!.balls+(player!.balls===1?' ball.':' balls.')
@@ -134,7 +136,7 @@ export async function ask(question:string,ball:Ball,card:Card) {
     },[...options,'unknown'])
     if (options.includes(result)) return result
   })
-  return {answer:style===options[1]?fact+' '+(context??data.score):fact,ai:!!style}
+  return {answer:style===options[1]?fact+' '+(context??data.score):fact,ai:!!style,supported:true}
 }
 
 const selections=remember<Intent[]>()

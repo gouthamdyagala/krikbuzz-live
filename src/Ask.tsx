@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
-import {ArrowUp, Mic, Sparkles, Square, Volume2, X} from 'lucide-react'
+import {ArrowUp, BookOpenCheck, Mic, Sparkles, Square, Volume2, X} from 'lucide-react'
 import {api, match, message, type Session} from './live'
-import {batting} from '../shared/cricket'
+import {batting,overs} from '../shared/cricket'
 import './ask.css'
 
 type Recognition = {
@@ -14,7 +14,10 @@ type Recognition = {
 }
 const voice=window as Window & {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition}
 const Speech=voice.SpeechRecognition||voice.webkitSpeechRecognition
-type Result = {answer:string; seq:number; ai:boolean; innings:number; question:string}
+type Result = {
+  answer:string; seq:number; ai:boolean; innings:number; question:string; supported:boolean
+  source:{score:number;wickets:number;legalBalls:number}|null
+}
 type Fan = {session:Session|null; login:()=>void; live:boolean}
 export function Ask({session,login,live}:Fan) {
   const [question,setQuestion]=useState('')
@@ -114,8 +117,15 @@ export function Ask({session,login,live}:Fan) {
       </div>
       <div role="status">
         {!live?'Reconnect to ask a question.':listening?'Listening… Speak now, then review and send your question.':busy?'Checking the scorecard…':result ?
-          <div className="answer"><small>{result.question} · {batting(result.innings).name} · Ball #{result.seq}</small>
-            <p>{result.answer}</p><div className="answerMeta"><small>{result.ai?'Groq + verified stats':'Scorecard lookup'}</small>
+          <div className="answer"><small>{result.question}</small>
+            <p>{result.answer}</p>
+            {result.supported && result.source && <div className="citation">
+              <BookOpenCheck size={15}/>Scorecard · {batting(result.innings).code} {result.source.score}/{result.source.wickets}
+              {' ('+overs(result.source.legalBalls)+') · Ball #'+result.seq}
+            </div>}
+            <div className="answerMeta"><small>{result.supported?
+              result.ai?'Groq selected the wording. Stats come from the scorecard.':'Answered directly from match records.':
+              'Outside the current innings data.'}</small>
             {'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window&&<button onClick={readAnswer}>{reading?<Square size={13}/>:<Volume2 size={16}/>}{reading?'Stop audio':'Read aloud'}</button>}</div></div>:
           <small>{session?'Ask about the current innings.':'Sign in to ask about the current innings.'}</small>}
       </div>

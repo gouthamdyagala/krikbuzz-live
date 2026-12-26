@@ -5,7 +5,10 @@
 .ask .send{border-radius:50%;width:36px;height:36px;min-height:36px;padding:0}
 .mic{border-radius:50%;color:#505478}
 .mic.recording{color:white;background:#ba183f}
-.answerMeta{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.citation{display:flex;gap:6px;align-items:center;padding:7px 0;color:#075541;font-size:12px;font-weight:650}
+.citation svg,.answerMeta button{flex:none}
+.answerMeta{display:flex;align-items:center;gap:8px;justify-content:space-between;line-height:1.45}
+.answerMeta small{font-size:12px;color:#50546c}
 .answerMeta button{color:#5331c1;font-size:13px;font-weight:600;gap:6px;border-radius:10px}
 .response{margin-top:12px;border-top:1px solid #dfdaf1;padding:10px 0 2px;overflow-wrap:anywhere}
 .suggestions{flex-wrap:wrap;margin-bottom:9px}

@@ -19,7 +19,7 @@ The local base URL is `http://localhost:3000`. The [public service](https://krik
 | `POST /api/matches/:id/predictions` | Signed in | `{"innings":1,"over":10,"bucket":"6-10"}` | Accepted innings, over and bucket |
 | `GET /api/matches/:id/leaderboard` | Public | None | `{leaderboard:[...]}` rows with `id,name,points,correct,played` |
 | `POST /api/matches/:id/chat` | Signed in | `{"text":"Great catch!"}` | `{id,name,text,timestamp}` |
-| `POST /api/matches/:id/ask` | Signed in | `{"question":"Who is the top scorer?"}` | `{answer,seq,innings,ai}` |
+| `POST /api/matches/:id/ask` | Signed in | `{"question":"Who is the top scorer?"}` | `{answer,seq,innings,ai,supported,source}` |
 | `POST /api/matches/:id/simulate` | Admin | `{}` | One new simulated ball immediately |
 | `GET /api/matches/:id/push/key` | Public | None | `{publicKey}` with the VAPID public key |
 | `POST /api/matches/:id/push/subscribe` | Signed in | Browser `PushSubscription.toJSON()` | `{"enabled":true}` |
@@ -29,7 +29,8 @@ The local base URL is `http://localhost:3000`. The [public service](https://krik
 
 - A user has `id`, `name` and `role`. The email is trimmed and lowercased. Display names are 1–40 characters and passwords 8–256 characters. Each bearer token expires after seven days. Login and signup share 30 attempts per IP per minute.
 - Use the snapshot's **next** object as the prediction target. It has integer `innings` and one-based `over` values. Innings numbers continue past two as the match loops. Pick exactly one of the strings `0-5`, `6-10`, `11+`. A locked over may include only an opening extra. `playing` and `latest` may be null.
-- Chat and questions accept 1–300 trimmed characters. Per-user limits are five chat attempts per ten seconds, ten questions per minute and 15 admin simulations per minute. A rejected chat attempt counts toward the limit.
+- Chat and questions accept 1–300 trimmed characters. Per-user limits are five chat attempts per ten seconds, ten questions per minute and 15 admin simulations per ten seconds. A rejected chat attempt counts toward the limit.
+- Each supported answer cites the recorded delivery at question time. Its `source` contains `score`, `wickets` and `legalBalls` at `seq`. With a local answer, `supported` can be true while `ai` is false. For an unsupported question the server returns a refusal with `supported:false`, `ai:false` and `source:null`.
 - The snapshot returns up to 300 recent events from the current innings, 60 chat messages and 100 ranked fans. The latest summary can be absent. `groq` indicates provider configuration. The answer's `ai` flag indicates a validated model choice was used, possibly from cache.
 - HTTP history defaults to `since=0` and streams one JSON object through the head captured when handling the request. A cursor at or beyond that head yields an empty array. Use a recent cursor for routine checks. A long-running demo can have a large history.
 
