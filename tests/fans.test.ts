@@ -40,8 +40,28 @@ async function fixture(t:test.TestContext) {
     const {token}=await call('/auth/signup','',credentials)
     return {token,credentials}
   }
-  return {...app,call,joinMatch}
+  return {...app,call,joinMatch,base}
 }
+
+test('different simultaneous picks from two sessions settle exactly once for the winning request',async t=>{
+  const {base,store,deliver,joinMatch,call}=await fixture(t)
+  const {token,credentials}=await joinMatch('Multi')
+  const second=(await call('/auth/login','',credentials)).token
+  const target=nextPick(store.ball)
+  const replies=await Promise.all([token,second].map((session,i)=>fetch(base+'/matches/demo/predictions',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},
+    body:JSON.stringify({...target,bucket:i?'11+':'0-5'})
+  })))
+  assert.deepEqual(replies.map(r=>r.status).sort(),[200,409])
+  const accepted=await replies.find(r=>r.ok)!.json()
+  while(!overFinished(store.ball))deliver(0)
+  for(let i=0;i<6;i++)deliver(0)
+  const board=store.board()
+  assert.equal(board.length,1)
+  assert.equal(board[0].played,1)
+  assert.equal(board[0].points,accepted.bucket==='0-5'?10:0)
+  assert.equal((await call('/predictions',second)).latest.bucket,accepted.bucket)
+})
 
 test('opening extra locks a pick, per-fan results settle once and rankings update',async t=>{
   const {call,joinMatch,store,deliver}=await fixture(t)

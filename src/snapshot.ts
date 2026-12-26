@@ -11,12 +11,22 @@ export function restoreScore(value:Snapshot|null):Snapshot|null {
       ball.innings!==card.innings || recent.at(-1)?.seq!==ball.seq ||
       !recent.every((b,i)=>b?.seq===ball.seq-recent.length+i+1 && b.innings===ball.innings &&
         typeof b.commentary==='string' && typeof b.batter==='string' && typeof b.bowler==='string')) return null
+  const head=recent.at(-1)!
+  if (!Number.isSafeInteger(ball.innings) || ball.innings<1 || ball.score<0 || ball.wickets<0 ||
+      ball.wickets>10 || ball.legalBalls<0 || ball.legalBalls>120 ||
+      head.score!==ball.score || head.legalBalls!==ball.legalBalls || head.wickets!==ball.wickets ||
+      head.outcome!==ball.outcome || head.bowler!==ball.bowler || head.batter!==ball.batter ||
+      !Number.isSafeInteger(card.strike) || !Number.isSafeInteger(card.partner)) return null
   if (!Array.isArray(card.bat) || card.bat.length!==11 || !card.bat[card.strike] || !card.bat[card.partner] ||
       !Array.isArray(card.bowl) || card.bowl.length!==5 || !card.bowl.some(p=>p?.name===ball.bowler) ||
       ![...card.bat,...card.bowl].every(p=>typeof p?.name==='string' && Number.isInteger(p.runs) && Number.isInteger(p.balls)) ||
       ![ball.score,ball.wickets,ball.legalBalls,ball.over,ball.overRuns,card.target,card.extras,
         card.partnership,card.partnershipBalls].every(Number.isSafeInteger)) return null
-  if (summary && (!Array.isArray(summary.highlights) || !summary.highlights.every(s=>typeof s==='string'))) return null
+  if (card.bat.reduce((n,p)=>n+p.runs,card.extras)!==ball.score ||
+      card.bowl.reduce((n,p)=>n+p.balls,0)!==ball.legalBalls ||
+      card.bat.filter(p=>p.out).length!==ball.wickets) return null
+  if (summary && (!Number.isSafeInteger(summary.innings) || summary.innings<1 || summary.innings>ball.innings ||
+      !Array.isArray(summary.highlights) || !summary.highlights.every(s=>typeof s==='string'))) return null
   return {...value,chat:[],leaderboard:[]}
 }
 

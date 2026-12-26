@@ -217,6 +217,41 @@ try {
   const next=app.deliver(2)
   await desktop.waitForFunction(seq=>JSON.parse(localStorage.getItem('score-v1')!).ball.seq===seq,next.seq)
   console.log('PASS silent connection reconnects at the correct cursor')
+  // Break a second client's replay twice. The UI must keep its old score until
+  // the ready frame and count every missed sequence exactly once, even across innings.
+  const recovery=await browser.newPage()
+  const start=app.store.ball.seq
+  const cursors:number[]=[]
+  await recovery.routeWebSocket('**/ws?*',async ws=>{
+    const since=Number(new URL(ws.url()).searchParams.get('since'))
+    cursors.push(since)
+    const frame=(data:unknown)=>ws.send(JSON.stringify(data))
+    if(cursors.length===1){
+      frame({type:'ready',seq:start})
+      while(!app.store.ball.end)app.deliver('W')
+      app.deliver('Wd')
+      frame(app.deliver(2)) // gap: the client must not apply this frame
+    }else if(cursors.length===2){
+      const [first]=app.store.balls(since)
+      frame(first)
+      frame(first)
+      await ws.close()
+    }else if(cursors.length===3){
+      frame({type:'ready',seq:since+1}) // premature ready
+    }else{
+      for(const ball of app.store.balls(since))frame(ball)
+      frame({type:'ready',seq:app.store.ball.seq})
+    }
+  })
+  recovery.on('pageerror',e=>errors.push(e.message))
+  await recovery.goto(url)
+  await recovery.locator('.recovered').waitFor({timeout:12000})
+  assert.deepEqual(cursors,[start,start,start+1,start+1])
+  assert.equal(await recovery.locator('.recovered').innerText(),'Back online. Recovered '+(app.store.ball.seq-start)+' missed deliveries.')
+  const saved=await recovery.evaluate(()=>JSON.parse(localStorage.getItem('score-v1')!))
+  assert.deepEqual(saved.card,app.store.card)
+  assert.deepEqual(saved.recent.map((b:{seq:number})=>b.seq),[app.store.ball.seq-1,app.store.ball.seq])
+  console.log('PASS interrupted replay, duplicate frame, wrong ready cursor, innings rollover and opening wide')
   assert.deepEqual(errors,[])
   console.log('PASS missed chat recovered, logout, session expiry, login, mobile widths, no page exceptions')
 } finally {
