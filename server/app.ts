@@ -1,13 +1,13 @@
 import express, { type ErrorRequestHandler } from 'express'
 import { createServer } from 'node:http'
 import { buckets, nextPick, type Outcome } from '../shared/cricket.ts'
-import { createStore } from './store.ts'
+import { createStore, demoIntervalMs } from './store.ts'
 import { auth, limiter } from './auth.ts'
 import { cursor, hub } from './hub.ts'
 import * as ai from './ai.ts'
 
 
-export async function createApp(dir = process.env.DATA_DIR || './data', interval = 2500) {
+export async function createApp(dir = process.env.DATA_DIR || './data', interval = demoIntervalMs) {
   const store = createStore(dir)
   const {db} = store
   const {enter, authenticate, logout} = await auth(db)

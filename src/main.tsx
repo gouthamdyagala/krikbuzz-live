@@ -31,6 +31,9 @@ function Players({card,ball}:Snapshot) {
 
 function App(){
   const {data,status}=useMatch()
+  // Hold an immutable score snapshot locally. The socket and time-sensitive
+  // fan actions continue to use the latest committed delivery.
+  const [paused,hold]=useState<Snapshot|null>(null)
   const {session,replace,expired}=useSession()
   const [dialog,show]=useState<'account'|'board'|null>(null)
   const [mobile,expand]=useState<'predict'|'chat'|null>(null)
@@ -43,6 +46,7 @@ function App(){
     {status==='Offline'?'Match unavailable. Retrying…':'Connecting to the match…'}
     <button onClick={()=>location.reload()}>Retry</button>
   </main>
+  const view=paused ?? data
   return <>
     <header><div>
       <h1><img src="/ball.svg" alt=""/>Krikbuzz<span>Live</span></h1>
@@ -58,7 +62,9 @@ function App(){
     <main>
       {status==='Offline'&&<p className="notice" role="alert">Offline · Showing the last saved score. Reconnecting…</p>}
       {expired&&<p className="notice" role="alert">Your session expired. Sign in again to predict or chat.</p>}
-      <Hero data={data} status={status}/>
+      <Hero data={view} status={status} behind={paused ? Math.max(0,data.ball.seq-paused.ball.seq) : null}
+        toggle={()=>hold(paused ? null : data)}/>
+      {paused&&<p className="pauseNote" role="status">Score and commentary paused. {status==='Live'?'Predictions, chat and questions still use the live match.':'Waiting for a connection.'}</p>}
       <div className="quick">
         <button aria-expanded={mobile==='predict'} aria-controls="predict" onClick={()=>expand(mobile==='predict'?null:'predict')}>
           <Target size={17}/>Predict over {nextPick(data.ball).over}<ChevronDown size={15}/>
@@ -70,8 +76,8 @@ function App(){
       <div className="layout">
         <div className="matchColumn">
           <Ask {...fan}/>
-          <MatchPanel data={data}/>
-          <Players {...data}/>
+          <MatchPanel data={view}/>
+          <Players {...view}/>
         </div>
         <div className="fanColumn" data-open={mobile}>
           <Predict ball={data.ball} {...fan}/>

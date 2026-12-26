@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { BarChart3, ChevronDown, ListFilter, MapPin, Radio, Sparkles, Table2, Zap } from 'lucide-react'
+import { BarChart3, ChevronDown, ListFilter, MapPin, Pause, Play, Radio, Sparkles, Table2, Zap } from 'lucide-react'
 import { batting, bowling, overs, rate, type Ball, type Card } from '../shared/cricket'
 import type { Snapshot } from './live'
 
 function Chip({ball}:{ball:Ball}) {
   return <b className={'chip run-'+ball.outcome} title={ball.commentary}>{ball.outcome}</b>
 }
-export function Hero({data,status}:{data:Snapshot;status:string}) {
+export function Hero({data,status,behind,toggle}:{data:Snapshot;status:string;behind:number|null;toggle:()=>void}) {
+  const paused=behind!==null
+  const label=paused?'Paused':status
   const {ball:b,card:c,recent}=data
   const battingTeam=batting(b.innings)
   const opponent=bowling(b.innings)
@@ -14,11 +16,20 @@ export function Hero({data,status}:{data:Snapshot;status:string}) {
   const remaining=120-b.legalBalls
   const needed=c.target-b.score
   const result = needed<=0 ? battingTeam.name+' win by '+(10-b.wickets)+' wickets' : needed===1 ? 'Match tied' : opponent.name+' win by '+(needed-1)+' runs'
-  return <section className="hero" aria-label="Live scoreboard">
+  return <section className="hero" aria-label={paused?'Paused scoreboard':'Live scoreboard'}>
     <div className="stadium">
       <div className="meta">
-        <div className="row"><b className={'status '+status}><i/>{status}</b><span>T20 <em>•</em> Demo match <em>•</em> {c.target?'2nd':'1st'} innings</span></div>
-        <span className="venue"><MapPin size={15}/> Wankhede Stadium, Mumbai</span>
+        <div className="row"><b className={'status '+label}><i/>{label}</b>
+          {paused ? <span>{behind} new {behind===1?'ball':'balls'}</span> :
+            <span><span className="format">T20 <em>•</em> </span>Demo <em>•</em> {c.target?'2nd':'1st'} innings</span>}
+        </div>
+        <div className="row">
+          <span className="venue"><MapPin size={15}/> Wankhede Stadium, Mumbai</span>
+          <button className="pace" onClick={toggle} disabled={!paused&&status!=='Live'}
+            aria-label={paused?(status==='Live'?'Go live':'Resume'):'Pause score and commentary'}>
+            {paused?<><Play size={14}/>{status==='Live'?'Go live':'Resume'}</>:<><Pause size={14}/>Pause</>}
+          </button>
+        </div>
       </div>
       <div className="teams">
         <div className="team first">

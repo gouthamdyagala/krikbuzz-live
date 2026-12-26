@@ -17,7 +17,7 @@ Keep real commits for completed work on each working day. Preserve the original 
 
 ## 21 December | Day 1
 
-A fresh local Git repo contains a Node 24 / TypeScript backend using Express, ws and SQLite. The simulator targets one delivery every 2.5 seconds for match `demo`. The server commits a sequenced event and scorecard together before fan-out. Replay reads ordered pages after the last sequence and joins live broadcasting once caught up.
+A fresh local Git repo contains a Node 24 / TypeScript backend using Express, ws and SQLite. The simulator now targets one delivery every 2.95 seconds for match `demo`. The server commits a sequenced event and scorecard together before fan-out. Replay reads ordered pages after the last sequence and joins live broadcasting once caught up.
 
 ### Verified locally
 

@@ -24,6 +24,11 @@ em{margin:0 6px;font-style:normal}
 .status{background:#da304d;padding:5px 10px;border-radius:8px;color:white;text-transform:uppercase;font-size:11px;letter-spacing:1px}
 .status i{display:inline-block;background:white;border-radius:50%;width:7px;height:7px;margin-right:6px}
 .Offline,.Connecting{background:#535370}
+.Paused{background:#ffd991;color:#412800}
+.Paused i{display:none}
+.pace{min-height:34px;gap:6px;font-weight:650;border:1px solid #ffffff60;border-radius:10px;color:white;padding:6px 10px}
+.pace:hover{background:#ffffff20}
+.pauseNote{color:#503a11;background:#fff2d7;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:13px}
 .teams,.context{justify-content:center}
 .teams{margin:29px auto 21px;gap:35px}
 .team{gap:20px;width:300px;justify-content:flex-end}
@@ -81,7 +86,9 @@ header>div{height:58px}
 h1{font-size:21px}
 main{padding:12px 0}
 .stadium{padding:14px 9px;background-size:115% 100%}
-.meta{justify-content:center;font-size:11px}
+.meta{font-size:11px;gap:4px}
+.meta .row{gap:6px}
+.pace{padding:6px 8px;gap:3px}
 em{margin:0 2px}
 .teams{margin:19px 0 12px;gap:2px}
 .team{flex-direction:column;gap:8px;text-align:center;width:46%}
@@ -103,3 +110,4 @@ h2{font-size:16px}
 table{font-size:11px}
 .chart{gap:1px;font-size:9px}
 }
+@media(max-width:380px){.format{display:none}}

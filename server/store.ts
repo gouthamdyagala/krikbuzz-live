@@ -4,6 +4,9 @@ import { join } from 'node:path'
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
 import { advance, initial, nextPick, overFinished, points, randomOutcome, type Ball, type Bucket, type Card, type Outcome, type Summary } from '../shared/cricket.ts'
 
+// Keep a little scheduling headroom inside the demo's three-second limit.
+export const demoIntervalMs = 2950
+
 export function createStore(dir: string) {
   mkdirSync(dir, { recursive: true })
   const db = new DatabaseSync(join(dir, 'live.sqlite'))
@@ -107,7 +110,8 @@ export function createStore(dir: string) {
   if (!latest) {
     // Bootstrap a new demo partway through the first innings, using the real scoring path.
     const seed: Outcome[] = [1,0,4,1,2,0,1,1,0,4,0,1,6,2,'Wd',1,0,1,4,0,1,0,2,'W',1,4,0,1,2,1,0,1,6,0,1,0,1,1,'W',0,4,1,1,2,4,1,0,2,1,1,4,0,6]
-    seed.forEach((out,i) => tick(out, Date.now() - (seed.length-i)*2500))
+    const start = Date.now() - (seed.length - 1) * demoIntervalMs
+    seed.forEach((out,i) => tick(out, start + i * demoIntervalMs))
   }
   function updateLine(b: Ball, line: string) {
     b.commentary = line
