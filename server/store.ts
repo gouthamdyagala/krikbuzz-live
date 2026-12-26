@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { deflateRawSync, inflateRawSync } from 'node:zlib'
 import { advance, initial, nextPick, overFinished, points, randomOutcome, type Ball, type Bucket, type Card, type Outcome, type Summary } from '../shared/cricket.ts'
 
 export function createStore(dir: string) {
@@ -16,6 +17,7 @@ export function createStore(dir: string) {
     CREATE TABLE IF NOT EXISTS sessions(
       digest TEXT PRIMARY KEY, user INTEGER REFERENCES users, expires INTEGER);
     CREATE TABLE IF NOT EXISTS balls(seq INTEGER PRIMARY KEY, payload TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS archive(last_seq INTEGER PRIMARY KEY, payload BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS snapshot(id INTEGER PRIMARY KEY, card TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS summaries(innings INTEGER PRIMARY KEY, payload TEXT);
     CREATE TABLE IF NOT EXISTS picks(
@@ -30,8 +32,29 @@ export function createStore(dir: string) {
   let ball: Ball = latest && JSON.parse(String(latest.payload))
   let card: Card = latest ? JSON.parse(String(db.prepare('SELECT card FROM snapshot WHERE id=1').get()!.card)) : initial()
   const history = db.prepare('SELECT payload FROM balls WHERE seq>? AND seq<=? ORDER BY seq LIMIT ?')
+  // Keep at least 512 mutable deliveries for commentary and recent scorecards.
+  // Older blocks remain individually addressable by sequence through the same API.
+  const blockSize=256
+  const readBlock=db.prepare('SELECT payload FROM archive WHERE last_seq=?')
+  let archivedThrough=Number(db.prepare('SELECT COALESCE(MAX(last_seq),0) n FROM archive').get()!.n)
+  let cached:Ball[]=[]
   function balls(since: number, until = ball.seq, limit = -1): Ball[] {
-    return history.all(since, until, limit).map(row => JSON.parse(String(row.payload)))
+    const end=limit<0 ? until : Math.min(until,since+limit)
+    const events:Ball[]=[]
+    while (since < archivedThrough && since < end) {
+      const boundary=(Math.floor(since/blockSize)+1)*blockSize
+      if (cached.at(-1)?.seq!==boundary) {
+        const bytes=readBlock.get(boundary)!.payload as Uint8Array
+        cached=JSON.parse(inflateRawSync(bytes).toString())
+      }
+      const offset=boundary-blockSize
+      events.push(...cached.slice(since-offset,Math.min(boundary,end)-offset))
+      since=boundary
+    }
+    if (since<end) {
+      for (const row of history.iterate(since,end,limit)) events.push(JSON.parse(String(row.payload)))
+    }
+    return events
   }
   function board() {
     return db.prepare(`SELECT u.id,u.name,SUM(p.points) points,SUM(p.points=10) correct,COUNT(*) played
@@ -51,10 +74,19 @@ export function createStore(dir: string) {
     const next = advance(ball, card, outcome, timestamp)
     const b = next.ball
     const settle = overFinished(b)
+    const boundary=archivedThrough+blockSize
+    const pack=boundary<=b.seq-512
     db.exec('BEGIN IMMEDIATE')
     try {
       db.prepare('INSERT INTO balls VALUES (?,?)').run(b.seq, JSON.stringify(b))
       db.prepare('INSERT OR REPLACE INTO snapshot VALUES (1,?)').run(JSON.stringify(next.card))
+      if (pack) {
+        const rows=history.all(archivedThrough,boundary,blockSize)
+        if (rows.length!==blockSize) throw Error('Incomplete archive block')
+        const bytes=deflateRawSync('['+rows.map(r=>r.payload).join(',')+']',{level:3})
+        db.prepare('INSERT INTO archive VALUES (?,?)').run(boundary,bytes)
+        db.prepare('DELETE FROM balls WHERE seq<=?').run(boundary)
+      }
       if (settle) {
         const picks = db.prepare('SELECT user,bucket FROM picks WHERE innings=? AND over=?').all(b.innings,b.over)
         const update = db.prepare('UPDATE picks SET points=? WHERE innings=? AND over=? AND user=?')
@@ -69,6 +101,7 @@ export function createStore(dir: string) {
     }
     ball = b
     card = next.card
+    if (pack) archivedThrough=boundary
     return {ball, card, settle}
   }
   if (!latest) {

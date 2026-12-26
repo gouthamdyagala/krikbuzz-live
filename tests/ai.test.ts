@@ -8,7 +8,7 @@ const {ask,commentary,moderate,highlights,refusal}=await import('../server/ai.ts
 const first=advance(undefined,initial(),4)
 const second=advance(first.ball,first.card,4)
 function mock(t:test.TestContext,result:string,status=200) {
-  return t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:result}}]},{status}))
+  return t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:JSON.stringify({choice:result})}}]},{status}))
 }
 test('AI phrasing uses fresh facts even when an answer style is reused',async t=>{
   const provider=mock(t,'with_context')
@@ -72,7 +72,7 @@ test('the delivery commits before a delayed model response, which updates only t
   const later=app.deliver(4)
   assert.equal(later.seq,ball.seq+1)
   assert.equal(app.store.balls(ball.seq-1)[0].ai,undefined)
-  release(Response.json({choices:[{message:{content:'three runs|over'}}]}))
+  release(Response.json({choices:[{message:{content:JSON.stringify({choice:'three runs|over'})}}]}))
   await new Promise(resolve=>setImmediate(resolve))
   const [amended,last]=app.store.balls(ball.seq-1)
   assert.ok(amended.ai)
