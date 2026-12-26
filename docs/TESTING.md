@@ -10,7 +10,8 @@ Use the [local setup](../README.md#run-locally). Run the following commands from
 | --- | --- | --- |
 | `npm ci` | Node.js 24.13 or newer in the 24.x line and npm | Dependencies installed from the lockfile |
 | `npm run build` | Installed dependencies | TypeScript passes and Vite writes `dist/index.html` |
-| `npm test` | Installed dependencies | 19 passing tests at the tested revision |
+| `npm test` | Installed dependencies | 21 passing tests including push enrollment and encrypted requests |
+| `npm run test:bonus` | Built client and installed Chrome | Installability, offline reopening, recovery, simulated voice and push |
 | `npm run test:fans` | Built client and installed Chrome | Multi-session browser assertions and screenshots under `output/playwright/` |
 | `npm start` | Built client | [Health](http://localhost:3000/api/health) returns `{"status":"ok"}` and the [match](http://localhost:3000/) updates |
 | `npm run load` | Local app running in another terminal | 50 clients, 250 ordered deliveries, an upper bound below 1,000 ms and at least two replayed deliveries |
@@ -95,7 +96,19 @@ Tests on 26 December 2026 used [application revision cf7147d](https://github.com
 - **Fan actions.** During Phase 1 the three buckets earned 3, 10 and 3 for a ten-run over. In Phase 2 a delayed pick returned 409 and the new form displayed the rejection. The [desktop](match-centre.png) and [phone](mobile.png) screenshots are from the same simulated chase.
 - **AI.** Five direct Groq checks passed during Phase 1. Phase 2 confirmed live answers using the recorded ball sequences. A provider outage was simulated locally. No outage was induced on Railway.
 
-These are point-in-time results. Multi-instance delivery, a 100,000-fan load, real microphone input, offline page launch, background push and a manual screen-reader audit are outside the verified scope.
+These are point-in-time results from the earlier release. Multi-instance delivery, a 100,000-fan load and a manual screen-reader audit remain outside the verified scope.
+
+## Bonus checks
+
+The [Chrome test](../tests/bonus.browser.ts) uses a temporary profile and a local server on a temporary port. It checks Chrome installability, a 320 px viewport, a cold offline tab, saved batting figures, reconnect without replay banners and an actual live wicket banner. It simulates speech recognition, playback, cancellation, permission denial and typed fallback. It also simulates browser subscription, opt-out, returning to live play on a notification click and a push event after closing the match tab. The [server tests](../tests/push.test.ts) use real Web Push request encryption with a fake transport and check restart and expiration handling.
+
+For a physical device check, use the [instructions in the README](../README.md#offline-scorecard-voice-and-wicket-alerts). Verify these separately on the target browser.
+
+- Install the app, launch in airplane mode and compare the saved batting figures with the last online view.
+- Dictate a question, check the transcript, compare the reply to the scorecard and listen to the answer.
+- Enable device notifications. Close the match tab, keep the device online and wait for a wicket. Compare the notification to the live feed on a second screen. Tap it to reopen the app. Disable notifications and verify the next wicket is silent.
+
+The automated checks do not install anything on a personal device, record audio or contact a push provider. Browser policies, OS notification settings and connectivity affect delivery.
 
 ## Troubleshooting
 

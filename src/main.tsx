@@ -7,6 +7,7 @@ import './fans.css'
 import { Hero, MatchPanel } from './Match'
 import { Account, useSession } from './Account'
 import { Ask } from './Ask'
+import { Alerts } from './Alerts'
 import { Board, ChatBox, Predict } from './Fans'
 import { useMatch, type Snapshot } from './live'
 import { nextPick, overs } from '../shared/cricket'
@@ -55,12 +56,13 @@ function App(){
         <Trophy size={18}/><span>Leaderboard</span>
       </button>
       <button className="refresh" onClick={()=>location.reload()} aria-label="Refresh match"><RefreshCw size={17}/></button>
+      <Alerts {...fan} resume={()=>hold(null)}/>
       <button className={session?'accountButton':'primary signIn'} onClick={fan.login} aria-label={session?'Account for '+session.user.name:'Sign in'}>
         <UserRound size={17}/><span>{session?.user.name ?? 'Sign in'}</span>
       </button>
     </div></header>
     <main>
-      {status==='Offline'&&<p className="notice" role="alert">Offline · Showing the last saved score. Reconnecting…</p>}
+      {status==='Offline'&&<p className="notice" role="alert">Offline · Score saved {new Date(view.ball.timestamp).toLocaleString()}. Reconnecting…</p>}
       {expired&&<p className="notice" role="alert">Your session expired. Sign in again to predict or chat.</p>}
       <Hero data={view} status={status} behind={paused ? Math.max(0,data.ball.seq-paused.ball.seq) : null}
         toggle={()=>hold(paused ? null : data)}/>

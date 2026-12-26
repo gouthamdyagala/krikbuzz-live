@@ -12,6 +12,7 @@ OpenAI Codex assisted with planning, implementation, testing, debugging, release
 | 22–23 December | Implemented the React scorecard, network recovery, fan accounts, predictions, chat and browser checks. | [Client](src/main.tsx), [multi-session checks](tests/fans.browser.ts) |
 | 26 December · AI integration | Connected Groq and revised structured outputs. Added validation, bounded concurrency, cached choices and local fallbacks. | [Provider smoke test](tests/provider.ts), [mocked provider tests](tests/ai.test.ts) |
 | 26 December · release and review | Prepared the public repository and Railway release, measured fan-out, added pause, reproduced stale-state and privacy defects, and wrote the handover documents. | [Load test](tests/load.ts), [snapshot regressions](tests/snapshot.test.ts), [build journal](PROGRESS.md) |
+| 26 December · bonus features | Added an offline worker, browser voice controls and Web Push. Tested with an isolated Chrome profile, synthetic voice and simulated push transport. | [Browser checks](tests/bonus.browser.ts), [push checks](tests/push.test.ts) |
 
 The user selected Groq, authorized free-tier tests and publication, and flagged the fast simulator pace. The final simulator target is 2.95 seconds with a local pause control. These entries describe work performed with AI assistance. The commit log records the actual revision dates.
 

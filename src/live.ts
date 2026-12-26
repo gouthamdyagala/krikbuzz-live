@@ -96,11 +96,7 @@ export function useMatch() {
             const next = {...state,ball,card,recent}
             if (!live) {state=next; return}
             update(next)
-            if (ball.outcome==='W' && saved('wickets') && 'Notification' in window && Notification.permission==='granted') {
-              navigator.serviceWorker?.getRegistration().then(reg=>reg?.showNotification('Wicket! '+ball.batter+' out',{
-                body:ball.commentary, icon:'/ball.svg'
-              }))
-            }
+            if (ball.outcome==='W') window.dispatchEvent(new CustomEvent('live-wicket',{detail:ball}))
           } else if (msg.type==='ready') {
             if (msg.seq!==state.ball.seq) return retry()
             watch()

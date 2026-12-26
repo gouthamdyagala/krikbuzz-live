@@ -21,6 +21,11 @@ The local base URL is `http://localhost:3000`. The [public service](https://krik
 | `POST /api/matches/:id/chat` | Signed in | `{"text":"Great catch!"}` | `{id,name,text,timestamp}` |
 | `POST /api/matches/:id/ask` | Signed in | `{"question":"Who is the top scorer?"}` | `{answer,seq,innings,ai}` |
 | `POST /api/matches/:id/simulate` | Admin | `{}` | One new simulated ball immediately |
+| `GET /api/matches/:id/push/key` | Public | None | `{publicKey}` with the VAPID public key |
+| `POST /api/matches/:id/push/subscribe` | Signed in | Browser `PushSubscription.toJSON()` | `{"enabled":true}` |
+| `POST /api/matches/:id/push/unsubscribe` | Device | Same subscription and secret | `{"enabled":false}` |
+
+- Push subscriptions contain a supported HTTPS provider endpoint and `keys` with `auth` and `p256dh`. Keep this object private. Registration allows ten attempts per minute per fan and up to five endpoints per fan. Invalid input returns 400. A conflict or full allocation returns 409. The browser can opt out after logout with its own endpoint and matching auth secret. Unsubscribe is idempotent, allows 30 attempts per IP per minute and does not reveal whether an endpoint exists.
 
 - A user has `id`, `name` and `role`. The email is trimmed and lowercased. Display names are 1–40 characters and passwords 8–256 characters. Each bearer token expires after seven days. Login and signup share 30 attempts per IP per minute.
 - Use the snapshot's **next** object as the prediction target. It has integer `innings` and one-based `over` values. Innings numbers continue past two as the match loops. Pick exactly one of the strings `0-5`, `6-10`, `11+`. A locked over may include only an opening extra. `playing` and `latest` may be null.

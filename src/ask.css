@@ -4,6 +4,9 @@
 .ask input{flex:1;font-size:14px;border:none;background:transparent;border-left:1px solid #d9d2f0;border-radius:0;height:34px}
 .ask .send{border-radius:50%;width:36px;height:36px;min-height:36px;padding:0}
 .mic{border-radius:50%;color:#505478}
+.mic.recording{color:white;background:#ba183f}
+.answerMeta{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.answerMeta button{color:#5331c1;font-size:13px;font-weight:600;gap:6px;border-radius:10px}
 .response{margin-top:12px;border-top:1px solid #dfdaf1;padding:10px 0 2px;overflow-wrap:anywhere}
 .suggestions{flex-wrap:wrap;margin-bottom:9px}
 .suggestions button{border-radius:14px;font-size:12px;padding:7px 10px;background:white;color:#4d3b8a;border:1px solid #e3def4}

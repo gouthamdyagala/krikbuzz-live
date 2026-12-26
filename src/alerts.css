@@ -1,0 +1,26 @@
+.alertsButton{border:1px solid #dddfea;border-radius:50%;color:#545974}
+.alertsButton.active{color:#6039da;background:#f1eeff;border-color:#d7d1fa}
+.alertOptions{margin-top:20px}
+.alertOptions label{display:flex;align-items:center;gap:10px;font-weight:650}
+.alertOptions input{width:18px;height:18px;accent-color:#6039da}
+.alertOptions .primary{width:100%}
+.alertOptions h3{border-top:1px solid #e8eaf2;margin-top:22px;padding-top:20px}
+.alertOptions [role=alert]{color:#972248}
+.wicketBanner{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 20px;border-radius:16px;background:#181738;color:#fff;max-width:94vw;width:max-content;box-shadow:0 6px 28px #17163844;line-height:1.6;font-size:13px}
+.wicketBanner strong{font-size:15px}
+.wicketBanner>svg{color:#ff9d9d;flex:none}
+.wicketBanner button:hover{background:#ffffff18;border-radius:50%}
+@media(max-width:410px){
+  header>div{gap:5px}
+  .alertsButton,header .boardButton{padding:8px}
+  .accountButton span{max-width:48px}
+  h1{font-size:18px;gap:6px}
+  header img{width:30px}
+}
+@media(max-width:354px){
+  .accountButton span,.signIn svg{display:none}
+  .accountButton{min-width:36px;padding:8px}
+  .signIn{padding:6px 8px}
+  h1{font-size:17px}
+  .wicketBanner{gap:8px;padding:10px}
+}

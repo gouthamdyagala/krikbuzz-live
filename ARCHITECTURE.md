@@ -23,12 +23,17 @@ flowchart TB
         Store -->|committed deliveries and replay| Hub
         HTTP -->|accepted chat| Hub
         Score -.->|after broadcast| AI
+        Score -.->|new wicket after broadcast| Push["Web Push sender"]
+        Store -->|registered devices| Push
         HTTP <-->|questions and moderation| AI
         AI -->|validated lines and summaries| Store
         AI -->|updates by sequence or innings| Hub
     end
     Fan <-->|HTTPS| HTTP
     Hub -->|WSS| Fan
+    Push -->|encrypted alert| Provider["Browser push service"]
+    Provider --> Worker["Service worker"]
+    Worker -->|offline app shell and notification clicks| Fan
     Store <--> Volume[("Persistent volume · live.sqlite")]
     AI <-->|optional strict JSON choices| Groq["Groq"]
 ```
@@ -79,13 +84,25 @@ The sequence numbers above are illustrative. The browser's HTTP refresh goes thr
 
 ## Data model
 
-The SQL schema lives in [createStore](server/store.ts). SQLite uses write-ahead logging and foreign-key enforcement. This is a single-match schema. Deliveries, predictions, summaries and chat all belong to `demo` implicitly.
+The SQL schema lives in [createStore](server/store.ts) and [createPush](server/push.ts). SQLite uses write-ahead logging and foreign-key enforcement. This is a single-match schema. Deliveries, predictions, summaries and chat all belong to `demo` implicitly.
 
 ```mermaid
 erDiagram
     USERS ||--o{ SESSIONS : owns
     USERS ||--o{ PICKS : submits
     USERS ||--o{ CHAT : writes
+    USERS ||--o{ PUSH_DEVICES : registers
+    PUSH_DEVICES {
+        TEXT endpoint PK
+        INTEGER user FK
+        TEXT auth
+        TEXT p256dh
+    }
+    PUSH_IDENTITY {
+        INTEGER id PK
+        TEXT publicKey
+        TEXT privateKey
+    }
     USERS {
         INTEGER id PK
         TEXT email UK
@@ -138,6 +155,15 @@ The four match-state tables have logical links by sequence or innings. They have
 | `snapshot`, `summaries` | Row 1 holds the current batting and bowling card. Summaries persist three highlights per completed innings when available. The snapshot endpoint returns the latest saved summary. |
 | `picks` | The composite primary key enforces one pick per innings, over and user. A null points value means unsettled. The `fan_results` index supports recent settled picks. |
 | `chat` | Increasing message IDs supply ordering and deduplication. The `recent_chat` index covers user and time. The rolling rate limits themselves are in process memory and reset on restart. |
+| `push_identity`, `push_devices` | One generated VAPID key pair survives restarts. Each endpoint has one row with its browser keys. Treat the SQLite file and backups as private. Losing the identity requires subscribing again. |
+
+### Offline, voice and notifications
+
+The [build step](server/precache.ts) hashes the worker and public assets. The [worker](public/sw.js) installs that shell together, retires old shell caches on activation and falls back to the saved page if navigation fails. API requests bypass this cache. The browser separately stores the current scorecard, recent deliveries and sequence with empty chat and ranking arrays. On reopening, the client validates the snapshot, shows the last ball time when offline and resumes by sequence. Browser storage can be cleared or evicted.
+
+The [voice controls](src/Ask.tsx) use browser speech recognition and synthesis with Indian English selected. The fan reviews the text before submitting it to the regular authenticated question endpoint. Reading aloud uses the answer returned by the same endpoint.
+
+The browser shows [opt-in banners](src/Alerts.tsx) only after replay finishes. The server schedules encrypted Web Push after broadcasting each new wicket. Up to six sends run at once per wicket, with a five-second timeout and 45-second message lifetime. HTTP 404 or 410 removes a dead subscription. Sending is best effort. A process exit can drop outstanding alerts. For a large audience, move fan-out to a separate bounded worker queue and expire stale tasks.
 
 ### Prediction boundary
 
@@ -147,7 +173,7 @@ Six legal deliveries or an early innings end settle the over. An exact bucket sc
 
 ## Deployment and recovery
 
-The hosted service runs the [cf7147d release](https://github.com/gouthamdyagala/krikbuzz-live/releases/tag/demo-cf7147d) on a Node 24 image. The start command verifies a cached package by SHA-256 or downloads and verifies it, extracts the runtime files and starts `node server/index.ts`. The persistent volume at `/data` holds SQLite. A Git push alone does not redeploy this release. A future release needs a new package, digest and deployment.
+The hosted service uses a pinned [release](https://github.com/gouthamdyagala/krikbuzz-live/releases) on a Node 24 image. The start command verifies a cached package by SHA-256 or downloads and verifies it, extracts the runtime files and starts `node server/index.ts`. The persistent volume at `/data` holds SQLite. A Git push alone does not redeploy this release. A future release needs a new package, digest and deployment.
 
 For a separate Docker deployment, the [Dockerfile](Dockerfile) builds the frontend, prunes development dependencies and copies the runtime into the final image. [railway.json](railway.json) describes a source build. Use one replica, a writable mount at `/data`, port 3000, HTTPS with WebSocket upgrades, and the exact browser origin in `PUBLIC_ORIGIN`. Supply credentials at runtime. Check `/api/health`, then confirm `/api/matches/demo` advances and a WebSocket receives `ready` and new balls. An HTTP health response alone cannot verify the simulator or Groq.
 

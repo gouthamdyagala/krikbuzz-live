@@ -1,9 +1,15 @@
 {
   "name":"Krikbuzz Live",
   "short_name":"Krikbuzz",
+  "id":"/",
+  "scope":"/",
+  "description":"Follow the simulated T20 live or reopen your saved scorecard offline.",
   "start_url":"/",
   "display":"standalone",
   "background_color":"#f6f7fb",
   "theme_color":"#141233",
-  "icons":[{"src":"/ball.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+  "icons":[
+    {"src":"/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
 }

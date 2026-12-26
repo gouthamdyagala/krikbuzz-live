@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react'
-import {ArrowUp, Mic, Sparkles, X} from 'lucide-react'
+import {ArrowUp, Mic, Sparkles, Square, Volume2, X} from 'lucide-react'
 import {api, match, message, type Session} from './live'
 import {batting} from '../shared/cricket'
 import './ask.css'
@@ -10,7 +10,7 @@ type Recognition = {
   abort():void
   onresult:(event:{results:{transcript:string}[][]})=>void
   onend:()=>void
-  onerror:()=>void
+  onerror:(event?:{error:string})=>void
 }
 const voice=window as Window & {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition}
 const Speech=voice.SpeechRecognition||voice.webkitSpeechRecognition
@@ -23,27 +23,70 @@ export function Ask({session,login,live}:Fan) {
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [listening,listen]=useState(false)
+  const [reading,read]=useState(false)
+  const speech=useRef<SpeechSynthesisUtterance|null>(null)
   const recognition=useRef<Recognition|null>(null)
   const input=useRef<HTMLInputElement>(null)
-  useEffect(()=>()=>recognition.current?.abort(),[])
+  function stopAudio(){
+    if(speech.current){
+      speech.current=null
+      window.speechSynthesis.cancel()
+      read(false)
+    }
+  }
+  function cancel(){
+    const rec=recognition.current
+    recognition.current=null
+    rec?.abort()
+    listen(false)
+    stopAudio()
+  }
+  useEffect(()=>()=>cancel(),[])
+  useEffect(()=>{if(!live)cancel()},[live])
+  function readAnswer(){
+    if(reading)return stopAudio()
+    if(!result)return
+    const line=new SpeechSynthesisUtterance(result.answer)
+    line.lang='en-IN'
+    speech.current=line
+    read(true)
+    setError('')
+    line.onend=()=>{if(speech.current===line){speech.current=null;read(false)}}
+    line.onerror=()=>{if(speech.current===line){speech.current=null;read(false);setError('Audio unavailable. Read the answer above.')}}
+    window.speechSynthesis.speak(line)
+  }
 
   function speak() {
-    if (!Speech || listening) return
+    if(listening)return cancel()
+    if (!Speech || !live || busy) return
+    stopAudio()
     show(true)
     setError('')
-    const rec=recognition.current=new Speech()
+    let rec:Recognition
+    try{rec=recognition.current=new Speech()}catch{return setError('Voice unavailable. Type a question instead.')}
     rec.lang='en-IN'
     rec.onresult=e=>{
-      setQuestion(e.results[0][0].transcript)
+      if(recognition.current!==rec)return
+      setQuestion(e.results[0][0].transcript.trim().slice(0,300))
+      setResult(undefined)
+      recognition.current=null
+      listen(false)
       input.current?.focus()
     }
-    rec.onend=()=>listen(false)
-    rec.onerror=()=>{listen(false);setError('Voice unavailable. Check microphone permission or type instead.')}
+    rec.onend=()=>{if(recognition.current===rec){recognition.current=null;listen(false)}}
+    rec.onerror=e=>{
+      if(recognition.current!==rec)return
+      recognition.current=null
+      listen(false)
+      setError(e?.error==='not-allowed'?'Microphone access blocked. Type instead or allow the microphone in browser settings.':
+        e?.error==='no-speech'?'No speech detected. Try again or type a question.':'Voice unavailable. Type a question instead.')
+    }
     listen(true)
     try {rec.start()} catch {rec.onerror()}
   }
   async function send(q:string) {
-    if (!live || busy) return
+    if (!live || busy || listening) return
+    stopAudio()
     setQuestion(q)
     show(true)
     if (!q.trim()) return input.current?.focus()
@@ -59,20 +102,21 @@ export function Ask({session,login,live}:Fan) {
   }
   return <section className="ask" aria-label="Ask the match">
     <form onSubmit={e=>{e.preventDefault();void send(question)}}>
-      <button type="button" className="askTitle" aria-expanded={open} onClick={()=>show(!open)}><Sparkles size={18}/>Ask the match</button>
-      <input ref={input} aria-label="Match question" maxLength={300} value={question} placeholder={listening?'Listening…':'Who is the top scorer?'} onFocus={()=>show(true)} onChange={e=>setQuestion(e.target.value)}/>
-      {Speech&&<button type="button" disabled={listening || busy} className="mic" aria-label="Voice input" title="Dictate a question" onClick={speak}><Mic size={18}/></button>}
+      <button type="button" className="askTitle" aria-expanded={open} onClick={()=>{cancel();show(!open)}}><Sparkles size={18}/>Ask the match</button>
+      <input ref={input} aria-label="Match question" maxLength={300} readOnly={listening} value={question} placeholder={listening?'Listening…':'Who is the top scorer?'} onFocus={()=>show(true)} onChange={e=>{setError('');setQuestion(e.target.value)}}/>
+      {Speech&&<button type="button" disabled={busy || !live} className={'mic'+(listening?' recording':'')} aria-label={listening?'Cancel voice input':'Voice input'} title={listening?'Cancel':'Dictate a question'} onClick={speak}>{listening?<Square size={16}/>:<Mic size={18}/>}</button>}
       <button className="primary send" disabled={busy || listening || !live} aria-label="Ask question"><ArrowUp size={19}/></button>
     </form>
     {open&&<div className="response">
       <div className="suggestions">
         {['Top scorer','Run rate','Runs this over','How many sixes?'].map(q=><button key={q} disabled={busy || !live || listening} onClick={()=>send(q)}>{q}</button>)}
-        <button aria-label="Hide answer" onClick={()=>show(false)}><X size={15}/></button>
+        <button aria-label="Hide answer" onClick={()=>{cancel();show(false)}}><X size={15}/></button>
       </div>
       <div role="status">
-        {!live?'Reconnect to ask a question.':busy?'Checking the scorecard…':result ?
+        {!live?'Reconnect to ask a question.':listening?'Listening… Speak now, then review and send your question.':busy?'Checking the scorecard…':result ?
           <div className="answer"><small>{result.question} · {batting(result.innings).name} · Ball #{result.seq}</small>
-            <p>{result.answer}</p><small>{result.ai?'Groq + verified stats':'Scorecard lookup'}</small></div>:
+            <p>{result.answer}</p><div className="answerMeta"><small>{result.ai?'Groq + verified stats':'Scorecard lookup'}</small>
+            {'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window&&<button onClick={readAnswer}>{reading?<Square size={13}/>:<Volume2 size={16}/>}{reading?'Stop audio':'Read aloud'}</button>}</div></div>:
           <small>{session?'Ask about the current innings.':'Sign in to ask about the current innings.'}</small>}
       </div>
       {error&&<p role="alert">{error}</p>}

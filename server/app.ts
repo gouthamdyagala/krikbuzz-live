@@ -5,11 +5,13 @@ import { createStore, demoIntervalMs } from './store.ts'
 import { auth, limiter } from './auth.ts'
 import { cursor, hub } from './hub.ts'
 import * as ai from './ai.ts'
+import {createPush} from './push.ts'
 
 
 export async function createApp(dir = process.env.DATA_DIR || './data', interval = demoIntervalMs) {
   const store = createStore(dir)
   const {db} = store
+  const push=createPush(db)
   const {enter, authenticate, logout} = await auth(db)
   const app = express()
   const server = createServer(app)
@@ -19,6 +21,7 @@ export async function createApp(dir = process.env.DATA_DIR || './data', interval
   function deliver(outcome?: Outcome) {
     const {ball,card,settle} = store.tick(outcome)
     broadcast(ball)
+    if(ball.outcome==='W')setImmediate(()=>void push.notify(ball).catch(()=>console.warn('Wicket push unavailable')))
     if (settle) broadcast({type:'leaderboard', leaderboard: store.board()})
     if (ai.enabled) void ai.commentary(ball).then(line => {
       if (line && !stopped) {
@@ -55,6 +58,17 @@ export async function createApp(dir = process.env.DATA_DIR || './data', interval
   })
   const api = express.Router()
   app.use('/api/matches/demo', api)
+  api.get('/push/key',(_req,res)=>{res.json({publicKey:push.publicKey})})
+  api.post('/push/subscribe',authenticate,limiter(10,60000),(req,res)=>{
+    const status=push.subscribe(res.locals.user.id,req.body)
+    if(status!==200)return void res.status(status).json({error:status===409?
+      'Device limit or subscription conflict. Remove an older subscription first.':'Unsupported browser push subscription.'})
+    res.json({enabled:true})
+  })
+  api.post('/push/unsubscribe',limiter(30,60000,false),(req,res)=>{
+    if(!push.unsubscribe(req.body))return void res.status(400).json({error:'Invalid subscription.'})
+    res.json({enabled:false})
+  })
   api.get('/',(_req,res)=>{res.json({...store.snapshot(),groq:ai.enabled})})
   api.get('/balls',(req,res)=>{
     const since = cursor(req.query.since ?? '0')
@@ -119,6 +133,7 @@ export async function createApp(dir = process.env.DATA_DIR || './data', interval
   }) as ErrorRequestHandler)
   function close() {
     stopped = true
+    push.close()
     clearInterval(timer)
     sockets.close()
     server.close(()=>db.close())

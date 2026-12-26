@@ -31,6 +31,16 @@ Open [localhost:3000](http://localhost:3000/) and [the local health endpoint](ht
 
 The first start seeds a match in progress in `./data/live.sqlite`. Further starts resume it. Use a different empty `DATA_DIR` for a fresh match without deleting existing data.
 
+## Offline scorecard, voice and wicket alerts
+
+Use HTTPS or localhost and a normal browser window. The first visit needs a connection.
+
+1. Open the **bell** and wait for **Ready on this device**. Install from the prompt if available or use your browser’s **Install app** or **Add to Home Screen**. Close the tab, disconnect, reopen the site and choose **Scorecard**. Check the saved score and timestamp. Reconnecting resumes live play. Clearing site data removes the snapshot.
+2. Sign in, tap the **microphone** in **Ask the match**, say “Who is the top scorer?” and review the text before sending. Select **Read aloud** to hear the verified answer. Availability depends on browser and language support. Your browser may use a remote speech service. Krikbuzz receives only the submitted question.
+3. Use the **bell** to enable a live banner without signing in. For background Web Push, sign in and choose **Enable notifications**, then allow the permission. On iPhone use the installed Home Screen app. Alerts follow this browser after sign-out. Use **Turn off notifications** when finished. The simulator runs continuously, so alerts can be frequent.
+
+See the [test guide](docs/TESTING.md#bonus-checks) for browser and device checks.
+
 ## Test logins
 
 | Role | How to try it |
@@ -52,12 +62,12 @@ Copy [`.env.example`](.env.example) to `.env` at the repository root if you need
 | `GROQ_API_KEY` | Empty by default. Without a key, the app uses local commentary, scorecard lookup, moderation rules and highlight selection. |
 | `GROQ_MODEL` | `openai/gpt-oss-20b`. The provider must support strict JSON schema choices. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Both must be set to create the admin. Existing fans cannot be promoted through bootstrap. Changing the password variable does not rotate an existing admin password. |
-| `PUBLIC_ORIGIN` | Optional browser WebSocket origin, including the scheme and no trailing slash. Leave blank locally. |
+| `PUBLIC_ORIGIN` | Browser WebSocket origin and VAPID contact URL on a deployment. Use HTTPS with no trailing slash. Leave blank locally to use the project repository as the Web Push contact. |
 | `TRUST_PROXY_HOPS` | Leave blank locally. Set to the known number of trusted reverse proxies on the host for client IP rate limiting. |
 
 ## Verification
 
-Run `npm test` for the isolated suite. After building, run `npm run test:fans` with Chrome installed. With the local server running, run `npm run load` in a second terminal. The optional `npm run test:groq` sends synthetic requests against the configured provider and uses quota.
+Run `npm test` for the isolated suite. After building, run `npm run test:fans` and `npm run test:bonus` with Chrome installed. With the local server running, run `npm run load` in a second terminal. The optional `npm run test:groq` sends synthetic requests against the configured provider and uses quota.
 
 On 26 December 2026, 50 clients on Railway each received five consecutive live balls. All 250 receipts were within a **330 ms upper bound** in that run. See [the test method and scope](docs/TESTING.md) for replay, measurement and limitations.
 
@@ -74,8 +84,10 @@ On 26 December 2026, 50 clients on Railway each received five consecutive live b
 | M7 · Interface | Responsive views, loading and error states, keyboard controls and live score announcements | Tested in Chrome. Manual screen-reader testing remains open. |
 | G1 · Multi-instance hub | Planned | One Node process today. Redis is not deployed. |
 | G2 · Innings summary | Three verified highlights | Groq selects the ordering when available. |
-| Bonus features | Voice dictation on supported browsers and saved score recovery in an open tab | Microphone testing remains open. Offline page launch and background wicket push are incomplete. |
+| Offline PWA | Installable app shell and saved scorecard | Chrome installability and offline reopening tested locally. |
+| Voice | Editable dictation and answer playback | Simulated browser speech APIs. Physical microphone and speaker checks remain open. |
+| Wicket alerts | In-app banners and opt-in Web Push | Local live banner, encrypted requests and simulated notification handling tested. Device delivery remains open. |
 
 ## Deployment
 
-The [Railway demo](https://krikbuzz-live-production-5a0336e9.up.railway.app/) runs one Node 24 process using a [checksum-verified release](https://github.com/gouthamdyagala/krikbuzz-live/releases/tag/demo-cf7147d). Publishing a Git commit does not update this service automatically. See [deployment and trade-offs](ARCHITECTURE.md#deployment-and-recovery) for the volume, health check and Dockerfile alternative.
+The [Railway demo](https://krikbuzz-live-production-5a0336e9.up.railway.app/) runs one Node 24 process using a [checksum-verified release](https://github.com/gouthamdyagala/krikbuzz-live/releases). Publishing a Git commit does not update this service automatically. Check for the bell and a successful `GET /api/matches/demo/push/key` to identify a deployment with these bonus features. See [deployment and trade-offs](ARCHITECTURE.md#deployment-and-recovery) for the volume, health check and Dockerfile alternative.

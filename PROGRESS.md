@@ -1,8 +1,16 @@
 # Krikbuzz Live | Build journal
 
-## 26 December 2026 | Release verification
+## 26 December 2026 | Phase 5 local verification
 
-The [Railway demo](https://krikbuzz-live-production-5a0336e9.up.railway.app/) runs application commit `cf7147d`. See the [README](README.md) for current feature status and [test guide](docs/TESTING.md) for commands, measurement method and limits. Earlier entries below reflect what was known on those dates.
+- [x] Chrome installability check, reopening the saved scorecard offline and ordered recovery without repeated wicket banners.
+- [x] Editable voice question, answer playback, cancellation and permission handling using simulated speech.
+- [x] In-app wicket banner, Web Push registration and removal, encrypted request generation, subscription persistence and simulated push handling with the tab closed.
+- [x] Build, 21 tests and both browser suites. [Reproduction and device checks](docs/TESTING.md#bonus-checks)
+- [ ] Verify the deployed build and confirm installation, microphone, speaker and background delivery on a physical device.
+
+## 26 December 2026 | Earlier release verification
+
+The [Railway demo](https://krikbuzz-live-production-5a0336e9.up.railway.app/) ran application commit `cf7147d` at this checkpoint. See the [README](README.md) for current feature status and [test guide](docs/TESTING.md) for commands, measurement method and limits. Earlier entries below reflect what was known on those dates.
 
 - [x] Implemented validated Groq choices for commentary, answers, moderation and three innings highlights. The five live provider checks passed with synthetic data. [AI usage log](AI-USAGE.md)
 - [x] Deployed one writer on Railway with a persistent SQLite volume. Previous score history, fan rankings and chat survived replacement of the container.
