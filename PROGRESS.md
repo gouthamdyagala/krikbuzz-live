@@ -1,8 +1,18 @@
 # Krikbuzz Live | Build journal
 
-Target finish is 26 December 2026, 11:59 PM IST. The build screenshot gives this earlier deadline. The submission portal and FAQ show 27 December. Keep the eventual live link working through 31 January.
+## 26 December 2026 | Release verification
 
-## Daily milestones
+The [Railway demo](https://krikbuzz-live-production-5a0336e9.up.railway.app/) runs application commit `cf7147d`. See the [README](README.md) for current feature status and [test guide](docs/TESTING.md) for commands, measurement method and limits. Earlier entries below reflect what was known on those dates.
+
+- [x] Implemented validated Groq choices for commentary, answers, moderation and three innings highlights. The five live provider checks passed with synthetic data. [AI usage log](AI-USAGE.md)
+- [x] Deployed one writer on Railway with a persistent SQLite volume. Previous score history, fan rankings and chat survived replacement of the container.
+- [x] Set delivery pacing to 2.95 seconds and added local pause and catch-up. Recovered from a silent connection, handled late picks and cleared private questions after logout.
+- [x] Verified 250 ordered deliveries for 50 clients on Railway. Maximum measured upper bound was 330 ms. Reconnect replayed two balls before the next live delivery.
+- [x] Published application source and recorded setup, [architecture](ARCHITECTURE.md), [API](docs/API.md) and test instructions. A fresh checkout passed the production build, 19 tests, browser suite and local 50-client check.
+
+Still open at this checkpoint are hosting continuity, real microphone verification, full offline launch, wicket push and multi-instance scaling.
+
+## Original milestone plan
 
 | Date (IST) | Scope | Verification before moving on |
 | --- | --- | --- |
@@ -13,11 +23,11 @@ Target finish is 26 December 2026, 11:59 PM IST. The build screenshot gives this
 | 25 Dec | Release preparation, offline scorecard, voice input, deployment and public link verification where authorized | Incognito run, persistent volume, 50-client remote check, bonus feature checks and secret review |
 | 26 Dec | Fix outstanding issues, regression tests, README, ARCHITECTURE, AI usage log, three-line submission draft and walkthrough rehearsal | Compare against all M1–M7 items, record public URL evidence and blockers. Leave final submission to Goutham |
 
-Keep real commits for completed work on each working day. Preserve the original history. Record what was tested and what still needs verification at the end of each milestone.
+The dates in the plan describe intended milestones. The Git history records the actual work dates.
 
 ## 21 December | Day 1
 
-A fresh local Git repo contains a Node 24 / TypeScript backend using Express, ws and SQLite. The simulator now targets one delivery every 2.95 seconds for match `demo`. The server commits a sequenced event and scorecard together before fan-out. Replay reads ordered pages after the last sequence and joins live broadcasting once caught up.
+The initial local Git repo contained a Node 24 / TypeScript backend using Express, ws and SQLite. The first simulator used a 2.5-second interval for match `demo`. The server commits a sequenced event and scorecard together before fan-out. Replay reads ordered pages after the last sequence and joins live broadcasting once caught up.
 
 ### Verified locally
 
@@ -38,9 +48,9 @@ A fresh local Git repo contains a Node 24 / TypeScript backend using Express, ws
 - [ ] Single-process SQLite deployment needs persistent storage and WebSocket support. Redis scale-out and bonus features are unverified.
 - [ ] No GitHub publication, hosted URL, external latency test or competition submission yet.
 
-### Reproduce the local backend checks
+### Historical measurement method
 
-Use Node 24.13 or newer. Run `npm ci` once, `npm test` for the isolated tests, then `npm start` for the API. With that server running, use a second terminal for `npm run load`. The API health endpoint is `http://localhost:3000/api/health`. The latency check uses the time difference between a server timestamp and client receipt. The local run uses the same host clock. Remote checks need synchronized clocks.
+The early local tests compared the server timestamp with client receipt on the same machine. The current [load test](tests/load.ts) uses one client clock and a pre-delivery probe. Its upper bounds include polling overhead, so the two sets of numbers are not directly comparable.
 
 ## 22 December | Day 2
 
