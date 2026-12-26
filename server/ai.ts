@@ -46,8 +46,14 @@ export async function moderate(text:string) {
 export function facts(ball:Ball, card:Card) {
   const team=batting(card.innings).name
   const batters=card.bat.filter(p=>p.balls || p.runs)
-  const best=Math.max(0,...batters.map(p=>p.runs))
-  const leaders=batters.filter(p=>p.runs===best).map(p=>p.name)
+  function leaders(field:'runs'|'sixes'|'fours') {
+    const best=Math.max(0,...batters.map(p=>p[field]))
+    if (field!=='runs' && !best) return 'No '+field+' have been hit this innings.'
+    if (!batters.length) return 'No batter has faced a ball yet.'
+    const names=batters.filter(p=>p[field]===best).map(p=>p.name)
+    const singular={runs:'run',sixes:'six',fours:'four'}
+    return names.join(' and ')+(names.length>1?' share the lead with ':' leads with ')+best+' '+(best===1?singular[field]:field)+'.'
+  }
   const sum=(field:'sixes'|'fours')=>batters.reduce((n,p)=>n+p[field],0)
   const active=card.bat[card.strike]
   const partner=card.bat[card.partner]
@@ -57,7 +63,7 @@ export function facts(ball:Ball, card:Card) {
       : needed+' needed from '+(120-ball.legalBalls)+' legal balls.')
   return {
     score: team+' '+ball.score+'/'+ball.wickets+' after '+overs(ball.legalBalls)+' overs.',
-    top: leaders.length ? leaders.join(' and ')+(leaders.length>1?' share the lead with ':' leads with ')+best+' runs.' : 'No batter has faced a ball yet.',
+    top:leaders('runs'),mostSixes:leaders('sixes'),mostFours:leaders('fours'),
     rate: ball.legalBalls?'The current run rate is '+ball.runRate.toFixed(2)+' runs per over.':'No legal ball has been bowled yet.',
     wickets: team+' have lost '+ball.wickets+(ball.wickets===1?' wicket.':' wickets.'),
     extras:'Extras so far: '+card.extras+'.',
@@ -74,7 +80,9 @@ export function facts(ball:Ball, card:Card) {
 }
 type Intent=keyof ReturnType<typeof facts>
 const patterns:Record<Intent,RegExp>={
-  top:/^(?:who (?:is |s |has )?(?:the )?(?:current )?)?(?:top (?:run )?scorer|leading (?:run )?scorer|highest (?:run )?scorer|(?:has )?scored (?:the )?most runs|has (?:the )?most runs|leads (?:the )?scoring|scored (?:the )?highest(?: runs)?)$/,
+  top:/^(?:who (?:is |s |has )?(?:the )?(?:current )?)?(?:top (?:run )?scorer|leading (?:run )?scorer|highest (?:run )?scorer|highest score|(?:has )?scored (?:the )?most runs|has (?:the )?most runs|leads (?:the )?scoring|scored (?:the )?highest(?: runs)?)$/,
+  mostSixes:/^who (?:has |hit |has hit )(?:the )?most (?:sixes|6s)$/,
+  mostFours:/^who (?:has |hit |has hit )(?:the )?most (?:fours|4s)$/,
   score:/^(?:score|total|scorecard|match score|how many (?:runs|overs)(?: have been (?:scored|bowled))?)$/,
   rate:/^(?:run rate|crr|runrate)$/,
   wickets:/^(?:how many )?wickets(?: down| have fallen| lost| have been lost)?$/,
@@ -97,12 +105,20 @@ export async function ask(question:string,ball:Ball,card:Card) {
     .replace(/^(?:please )?(?:tell me |show me |give me )?/,'')
     .replace(/^(?:what (?:is |s ))?(?:the )?(?:current |live )?/,'')
     .replace(/ (?:right now|so far|currently|today|(?:in |of |for )?(?:this|the current) innings)$/,'')
-  const topic=(Object.keys(patterns) as Intent[]).find(k=>patterns[k].test(q))
+  const questionAbout=(name:string)=>q===name+' score'||q===name+' s score'||q==='score of '+name||
+    ['how many runs has '+name+' scored','how many runs has '+name+' made','how many runs did '+name+' score'].includes(q)
+  const team=batting(card.innings)
+  const teamScore=[team.name,team.code].some(name=>questionAbout(name.toLowerCase()))
+  const topic=teamScore?'score':(Object.keys(patterns) as Intent[]).find(k=>patterns[k].test(q))
   const player=card.bat.find(p=>[p.name,...p.name.split(' ')].some(n=>{
     const name=n.toLowerCase()
-    return q===name+' score'||q===name+' s score'||q==='how many runs has '+name+' scored'||q==='how many runs did '+name+' score'
+    return questionAbout(name)
   }))
   if (!topic && !player) return {answer:refusal,ai:false}
+  if (player && !player.balls && !player.runs) {
+    const atCrease=player===card.bat[card.strike] || player===card.bat[card.partner]
+    return {answer:player.name+(atCrease?' has not faced a ball.':ball.end?' did not bat.':' has not batted yet.'),ai:false}
+  }
   const data=facts(ball,card)
   const fact=topic ? data[topic] : player!.name+' has '+player!.runs+(player!.runs===1?' run':' runs')+' off '+player!.balls+(player!.balls===1?' ball.':' balls.')
   const follow:Partial<Record<Intent,string>>={

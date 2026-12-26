@@ -34,7 +34,7 @@ function App(){
   // Hold an immutable score snapshot locally. The socket and time-sensitive
   // fan actions continue to use the latest committed delivery.
   const [paused,hold]=useState<Snapshot|null>(null)
-  const {session,replace,expired}=useSession()
+  const {session,replace,expired,signOutCount}=useSession()
   const [dialog,show]=useState<'account'|'board'|null>(null)
   const [mobile,expand]=useState<'predict'|'chat'|null>(null)
   useEffect(()=>{
@@ -75,12 +75,12 @@ function App(){
       </div>
       <div className="layout">
         <div className="matchColumn">
-          <Ask {...fan}/>
+          <Ask key={signOutCount} {...fan}/>
           <MatchPanel data={view}/>
           <Players {...view}/>
         </div>
         <div className="fanColumn" data-open={mobile}>
-          <Predict ball={data.ball} {...fan}/>
+          <Predict key={'predict-'+(session?.user.id ?? 'guest')} ball={data.ball} {...fan}/>
           <ChatBox key={session?.user.id ?? 'guest'} chat={data.chat} {...fan}/>
         </div>
       </div>

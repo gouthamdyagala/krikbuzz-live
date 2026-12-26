@@ -83,7 +83,7 @@ export async function createApp(dir = process.env.DATA_DIR || './data', interval
     if (!Number.isSafeInteger(innings) || !Number.isSafeInteger(over) || !buckets.includes(bucket))
       return void res.status(400).json({error:'Enter an innings, over and valid runs bucket.'})
     const target = nextPick(store.ball)
-    if (target.innings !== innings || target.over !== over) return void res.status(409).json({error:'This over is locked. Try the next one.'})
+    if (target.innings !== innings || target.over !== over) return void res.status(409).json({code:'OVER_LOCKED',error:'This over is locked. Try the next one.'})
     const result = db.prepare('INSERT OR IGNORE INTO picks(user,innings,over,bucket) VALUES(?,?,?,?)').run(res.locals.user.id,innings,over,bucket)
     if (!result.changes) return void res.status(409).json({error:'You already predicted this over.'})
     res.json({innings,over,bucket})

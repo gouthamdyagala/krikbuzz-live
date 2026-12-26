@@ -10,6 +10,12 @@ const display = (bucket:Bucket) => bucket.replace('-','–')
 
 export function Predict(props:PredictionProps) {
   const [rules,help]=useState(false)
+  const [missed,setMissed]=useState<number|null>(null)
+  useEffect(()=>{
+    if (missed===null) return
+    const timer=setTimeout(()=>setMissed(null),8000)
+    return ()=>clearTimeout(timer)
+  },[missed])
   const target=nextPick(props.ball)
   return <section className="panel predict" id="predict" aria-label="Predict next over" tabIndex={-1}>
     <div className="spread">
@@ -17,7 +23,8 @@ export function Predict(props:PredictionProps) {
       <button className="help" aria-label="Prediction rules" onClick={()=>help(true)}><CircleHelp size={18}/></button>
     </div>
     {/* Discard an unsubmitted selection when its over starts. Keep the rules dialog open. */}
-    <PickForm key={target.innings+'-'+target.over} {...props}/>
+    {missed!==null&&<p role="status" className="notice">Over {missed} closed before your pick arrived. No pick was recorded.</p>}
+    <PickForm key={target.innings+'-'+target.over} {...props} onLate={setMissed}/>
     {rules&&<Modal title="How predictions work" close={()=>help(false)}>
       <p>Pick a range once before the first delivery, including a wide or no-ball. Submitting locks your choice.</p>
       <p>Earn 10 points for the right range, 3 for an adjacent range and 0 otherwise. Extras count. An over that never starts is void.</p>
@@ -26,7 +33,7 @@ export function Predict(props:PredictionProps) {
   </section>
 }
 
-function PickForm({ball,session,login,live}:PredictionProps) {
+function PickForm({ball,session,login,live,onLate}:PredictionProps & {onLate:(over:number)=>void}) {
   const {innings,over}=nextPick(ball)
   const settled=overFinished(ball)
   const token=session?.token
@@ -75,7 +82,8 @@ function PickForm({ball,session,login,live}:PredictionProps) {
       setPicks(old=>old && {...old,bucket:choice})
     } catch(e) {
       // Reconcile a duplicate from a second session or a lost HTTP acknowledgement.
-      if (!(e instanceof ApiError && e.status===409)) setError(message(e))
+      if (e instanceof ApiError && e.code==='OVER_LOCKED') onLate(over)
+      else if (!(e instanceof ApiError && e.status===409)) setError(message(e))
       refresh(n=>n+1)
     } finally {
       setBusy(false)

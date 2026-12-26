@@ -15,12 +15,16 @@ function restore(): Session | null {
 export function useSession() {
   const [session,setSession] = useState(restore)
   const [expired,setExpired] = useState(false)
+  const [signOutCount,resetPrivateViews]=useState(0)
   function replace(next: Session | null) {
     try {
       if (next) sessionStorage.setItem(sessionKey,JSON.stringify(next))
       else sessionStorage.removeItem(sessionKey)
     } catch { /* In-memory sign-in still works. */ }
     setSession(next)
+    // Remount pending requests and private drafts on logout or expiry. Keep a
+    // guest's draft when the question itself prompted them to sign in.
+    if (!next) resetPrivateViews(n=>n+1)
     setExpired(false)
   }
   useEffect(()=>{
@@ -34,7 +38,7 @@ export function useSession() {
     window.addEventListener('expired',onExpired)
     return ()=>window.removeEventListener('expired',onExpired)
   },[session])
-  return {session,replace,expired}
+  return {session,replace,expired,signOutCount}
 }
 
 type DialogProps = {title:string; children:ReactNode; close:()=>void; busy?:boolean}

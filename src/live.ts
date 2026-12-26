@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { mergeRefresh, restoreScore } from './snapshot'
 import { advance, type Ball, type Card, type Rank, type Chat, type Summary, type User } from '../shared/cricket.ts'
 
 export type Snapshot = { ball: Ball; card: Card; recent: Ball[]; leaderboard: Rank[]; chat: Chat[]; summary?: Summary; groq: boolean }
@@ -12,7 +13,7 @@ export function save(key:string,value:unknown) {
 }
 export class ApiError extends Error {
   status: number
-  constructor(status:number, detail:string) {
+  constructor(status:number, detail:string, readonly code?:string) {
     super(detail)
     this.status = status
   }
@@ -26,18 +27,18 @@ export async function api(path:string, body?:object, token?:string) {
   if (!response.ok) {
     if (response.status===401 && token) window.dispatchEvent(new CustomEvent('expired',{detail:token}))
     const retry = response.headers.get('Retry-After')
-    throw new ApiError(response.status, retry ? 'Too many requests. Try again in '+retry+'s.' : data.error || 'Please try again.')
+    throw new ApiError(response.status, retry ? 'Too many requests. Try again in '+retry+'s.' : data.error || 'Please try again.',data.code)
   }
   return data
 }
 export const message = (e:unknown)=> e instanceof Error && e.name==='Error' ? e.message : 'Connection interrupted. Try again.'
 
 export function useMatch() {
-  const [data,setData] = useState(()=>saved<Snapshot>('score-v1'))
+  const [data,setData] = useState(()=>restoreScore(saved<Snapshot>('score-v1')))
   const [status,setStatus] = useState<'Live'|'Offline'|'Connecting'>('Connecting')
   useEffect(()=>{
     let state = data, closed = false, socket:WebSocket | undefined, timer:number, attempts=0
-    let live = false
+    let live = false, opening=false, watchdog:number
     function update(next:Snapshot) {
       state = next
       setData(next)
@@ -45,21 +46,37 @@ export function useMatch() {
     }
     function retry() {
       if (closed) return
+      clearTimeout(watchdog)
+      const previous=socket
+      socket=undefined
+      previous?.close()
       live = false
       setStatus('Offline')
       clearTimeout(timer)
       timer = window.setTimeout(connect,Math.min(10000,500*2**attempts++))
     }
+    // A broken network can leave a browser socket open with no close event.
+    // Allow four normal ball intervals, including handshake and replay time.
+    function watch() {
+      clearTimeout(watchdog)
+      watchdog=window.setTimeout(retry,12000)
+    }
     async function connect() {
+      if (closed || opening || socket) return
       clearTimeout(timer)
-      if (closed || (socket && socket.readyState < 2)) return
+      opening=true
       try {
-        if (!state) update(await api(match))
+        if (!state) {
+          const initial=await api(match)
+          if (closed) return
+          update(initial)
+        }
         if (closed) return
         const url = new URL('/ws',location.href)
         url.protocol = location.protocol==='https:'?'wss:':'ws:'
         url.search = 'matchId=demo&since='+state!.ball.seq
         const ws = socket = new WebSocket(url)
+        watch()
         let boardUpdated = false
         ws.onclose = event => {
           if (socket!==ws) return
@@ -72,7 +89,8 @@ export function useMatch() {
           if (msg.type==='ball') {
             const ball:Ball = msg
             if (ball.seq <= state.ball.seq) return
-            if (ball.seq !== state.ball.seq+1) return ws.close()
+            if (ball.seq !== state.ball.seq+1) return retry()
+            watch()
             const {card} = advance(state.ball, state.card, ball.outcome)
             const recent = ball.innings===state.ball.innings ? [...state.recent,ball].slice(-300) : [ball]
             const next = {...state,ball,card,recent}
@@ -84,6 +102,8 @@ export function useMatch() {
               }))
             }
           } else if (msg.type==='ready') {
+            if (msg.seq!==state.ball.seq) return retry()
+            watch()
             live=true
             attempts=0
             setStatus('Live')
@@ -91,11 +111,7 @@ export function useMatch() {
             // Refresh non-ball events missed while disconnected. Never rewind the score.
             void api(match).then((fresh:Snapshot)=>{
               if (closed || socket!==ws || !state) return
-              // A ball or chat may have arrived while the HTTP snapshot was in flight.
-              const chat = [...fresh.chat,...state.chat.filter(m=>m.id>(fresh.chat.at(-1)?.id??0))].slice(-60)
-              const leaderboard = boardUpdated ? state.leaderboard : fresh.leaderboard
-              const base = fresh.ball.seq===state.ball.seq ? fresh : state
-              update({...base,chat,leaderboard})
+              update(mergeRefresh(state,fresh,boardUpdated))
             }).catch(()=>{})
           } else if (msg.type==='leaderboard') {
             boardUpdated = true
@@ -109,13 +125,13 @@ export function useMatch() {
             update({...state,ball:amend(state.ball),recent:state.recent.map(amend)})
           }
         }
-      } catch {retry()}
+      } catch {retry()} finally {opening=false}
     }
-    function offline() {socket?.close(); retry()}
+    function offline() {retry()}
     window.addEventListener('online',connect)
     window.addEventListener('offline',offline)
     void connect()
-    return ()=>{closed=true; clearTimeout(timer); socket?.close(); window.removeEventListener('online',connect);window.removeEventListener('offline',offline)}
+    return ()=>{closed=true; clearTimeout(timer); clearTimeout(watchdog); socket?.close(); window.removeEventListener('online',connect);window.removeEventListener('offline',offline)}
   },[])
   return {data,status}
 }
