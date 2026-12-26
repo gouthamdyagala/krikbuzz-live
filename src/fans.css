@@ -21,6 +21,9 @@ button:disabled:hover{background:inherit}
 .boardButton{border-radius:10px;margin-left:8px;color:#545974}
 .quick{display:none}
 .notice{background:#fff1cf;color:#694103;padding:12px 16px;border-radius:12px;margin:0 0 12px}
+.connection .notice{display:flex;gap:10px;align-items:center;line-height:1.5;font-weight:550}
+.connection svg{flex:none}
+.connection .recovered{color:#075541;background:#dff8ee}
 .matchColumn,.fanColumn{min-width:0;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .players>div+div{padding-left:24px;border-left:1px solid #e8eaf2}

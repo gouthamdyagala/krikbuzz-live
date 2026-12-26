@@ -91,6 +91,8 @@ try{
   await page.locator('.Live').waitFor()
   await page.waitForFunction(seq=>JSON.parse(localStorage.getItem('score-v1')!).ball.seq===seq,last.seq)
   assert.equal(await page.locator('.wicketBanner').count(),0)
+  await page.getByText('Back online. Recovered 2 missed deliveries.').waitFor()
+  await shot('recovery')
   console.log('PASS cold offline scorecard, cached shell, reconnect, live wicket banner and no replay alerts')
   await button('Voice input').click()
   const input=page.getByLabel('Match question')

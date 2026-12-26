@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ChevronDown, Crosshair, MessageCircle, Radio, RefreshCw, Target, Trophy, UserRound } from 'lucide-react'
+import { ChevronDown, Crosshair, MessageCircle, Radio, RefreshCw, Target, Trophy, UserRound, Wifi, WifiOff } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
 import './fans.css'
@@ -31,7 +31,7 @@ function Players({card,ball}:Snapshot) {
 }
 
 function App(){
-  const {data,status}=useMatch()
+  const {data,status,recovery}=useMatch()
   // Hold an immutable score snapshot locally. The socket and time-sensitive
   // fan actions continue to use the latest committed delivery.
   const [paused,hold]=useState<Snapshot|null>(null)
@@ -62,7 +62,11 @@ function App(){
       </button>
     </div></header>
     <main>
-      {status==='Offline'&&<p className="notice" role="alert">Offline · Score saved {new Date(view.ball.timestamp).toLocaleString()}. Reconnecting…</p>}
+      <div role="status" aria-atomic="true" className="connection">
+        {status==='Offline'?<p className="notice"><WifiOff size={18}/>Offline · Last ball {new Date(data.ball.timestamp).toLocaleString()}. Reconnecting…</p>:
+          status==='Connecting'?<p className="notice"><RefreshCw size={18}/>Checking for missed deliveries…</p>:
+          recovery&&<p className="notice recovered"><Wifi size={18}/>{recovery}</p>}
+      </div>
       {expired&&<p className="notice" role="alert">Your session expired. Sign in again to predict or chat.</p>}
       <Hero data={view} status={status} behind={paused ? Math.max(0,data.ball.seq-paused.ball.seq) : null}
         toggle={()=>hold(paused ? null : data)}/>

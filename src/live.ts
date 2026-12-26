@@ -36,9 +36,13 @@ export const message = (e:unknown)=> e instanceof Error && e.name==='Error' ? e.
 export function useMatch() {
   const [data,setData] = useState(()=>restoreScore(saved<Snapshot>('score-v1')))
   const [status,setStatus] = useState<'Live'|'Offline'|'Connecting'>('Connecting')
+  const [recovery,setRecovery]=useState('')
   useEffect(()=>{
     let state = data, closed = false, socket:WebSocket | undefined, timer:number, attempts=0
     let live = false, opening=false, watchdog:number
+    // Keep the count across interrupted replay attempts. Only acknowledge a
+    // contiguous run when the hub confirms the same head with "ready".
+    let replayed=0, clearNotice:number, recovering=false
     function update(next:Snapshot) {
       state = next
       setData(next)
@@ -51,6 +55,9 @@ export function useMatch() {
       socket=undefined
       previous?.close()
       live = false
+      recovering=true
+      clearTimeout(clearNotice)
+      setRecovery('')
       setStatus('Offline')
       clearTimeout(timer)
       timer = window.setTimeout(connect,Math.min(10000,500*2**attempts++))
@@ -76,11 +83,14 @@ export function useMatch() {
         url.protocol = location.protocol==='https:'?'wss:':'ws:'
         url.search = 'matchId=demo&since='+state!.ball.seq
         const ws = socket = new WebSocket(url)
+        ws.onopen=()=>{
+          if(socket===ws && recovering)setStatus('Connecting')
+        }
         watch()
         let boardUpdated = false
         ws.onclose = event => {
           if (socket!==ws) return
-          if (event.code===1008) state=null
+          if (event.code===1008) {state=null;replayed=0}
           retry()
         }
         ws.onmessage = event => {
@@ -94,12 +104,20 @@ export function useMatch() {
             const {card} = advance(state.ball, state.card, ball.outcome)
             const recent = ball.innings===state.ball.innings ? [...state.recent,ball].slice(-300) : [ball]
             const next = {...state,ball,card,recent}
-            if (!live) {state=next; return}
+            if (!live) {state=next;replayed++;return}
             update(next)
             if (ball.outcome==='W') window.dispatchEvent(new CustomEvent('live-wicket',{detail:ball}))
           } else if (msg.type==='ready') {
-            if (msg.seq!==state.ball.seq) return retry()
+            if (live || msg.seq!==state.ball.seq) return retry()
             watch()
+            if (recovering || (data && replayed)) {
+              const detail=replayed===0?'No missed deliveries.':
+                'Recovered '+replayed+' missed '+(replayed===1?'delivery.':'deliveries.')
+              setRecovery('Back online. '+detail)
+              clearNotice=window.setTimeout(()=>setRecovery(''),6000)
+            }
+            recovering=false
+            replayed=0
             live=true
             attempts=0
             setStatus('Live')
@@ -127,7 +145,7 @@ export function useMatch() {
     window.addEventListener('online',connect)
     window.addEventListener('offline',offline)
     void connect()
-    return ()=>{closed=true; clearTimeout(timer); clearTimeout(watchdog); socket?.close(); window.removeEventListener('online',connect);window.removeEventListener('offline',offline)}
+    return ()=>{closed=true; clearTimeout(timer); clearTimeout(watchdog); clearTimeout(clearNotice); socket?.close(); window.removeEventListener('online',connect);window.removeEventListener('offline',offline)}
   },[])
-  return {data,status}
+  return {data,status,recovery}
 }

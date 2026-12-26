@@ -159,6 +159,7 @@ try {
   await desktop.evaluate(()=>window.dispatchEvent(new Event('online')))
   await desktop.locator('.Live').waitFor()
   await desktop.getByRole('log').getByText('While disconnected').waitFor()
+  await desktop.getByText('Back online. Recovered 1 missed delivery.').waitFor()
   await desktop.getByLabel('Match question').fill('Who has the highest score?')
   await button(desktop,'Ask question').click()
   await desktop.locator('.answer p').filter({hasText:/lead/}).waitFor()
