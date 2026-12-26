@@ -6,6 +6,7 @@ import { auth, limiter } from './auth.ts'
 import { cursor, hub } from './hub.ts'
 import * as ai from './ai.ts'
 
+
 export async function createApp(dir = process.env.DATA_DIR || './data', interval = 2500) {
   const store = createStore(dir)
   const {db} = store
@@ -90,7 +91,8 @@ export async function createApp(dir = process.env.DATA_DIR || './data', interval
   api.post('/chat',authenticate,limiter(5,10000), async (req,res)=>{
     const text = typeof req.body?.text === 'string' && req.body.text.trim()
     if (!text || text.length>300) return void res.status(400).json({error:'Enter 1–300 characters.'})
-    if (await ai.abusive(text)) return void res.status(422).json({error:'Keep chat respectful. Please rephrase.'})
+    const check=await ai.moderate(text)
+    if (check.blocked) return void res.status(422).json({error:'Keep chat respectful. Please rephrase.'})
     const {id,name} = res.locals.user
     const timestamp = Date.now()
     const result = db.prepare('INSERT INTO chat(user,text,timestamp) VALUES (?,?,?)').run(id,text,timestamp)

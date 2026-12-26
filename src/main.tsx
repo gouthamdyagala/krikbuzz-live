@@ -6,6 +6,7 @@ import './style.css'
 import './fans.css'
 import { Hero, MatchPanel } from './Match'
 import { Account, useSession } from './Account'
+import { Ask } from './Ask'
 import { Board, ChatBox, Predict } from './Fans'
 import { useMatch, type Snapshot } from './live'
 import { nextPick, overs } from '../shared/cricket'
@@ -68,6 +69,7 @@ function App(){
       </div>
       <div className="layout">
         <div className="matchColumn">
+          <Ask {...fan}/>
           <MatchPanel data={data}/>
           <Players {...data}/>
         </div>

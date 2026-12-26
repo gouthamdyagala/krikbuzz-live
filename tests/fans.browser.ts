@@ -24,7 +24,7 @@ const url='http://127.0.0.1:'+(app.server.address() as AddressInfo).port
 const password=randomUUID()
 const errors:string[]=[]
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
-const shot=(p:Page,name:string)=>p.screenshot({path:'output/playwright/day3-'+name+'.png'})
+const shot=(p:Page,name:string)=>p.screenshot({path:'output/playwright/release-'+name+'.png'})
 
 async function open(p:Page) {
   p.setDefaultTimeout(6500)
@@ -87,6 +87,15 @@ try {
   await enter(desktop,'Asha',true)
   await enter(phone,'Vijay',true)
   await enter(otherTab,'Asha',false)
+  await desktop.getByLabel('Match question').fill('Who is the top scorer?')
+  await button(desktop,'Ask question').click()
+  await desktop.locator('.answer p').filter({hasText:/lead/}).waitFor()
+  await shot(desktop,'ask')
+  await desktop.getByLabel('Match question').fill('Who wins tomorrow?')
+  await button(desktop,'Ask question').click()
+  await desktop.locator('.answer p').filter({hasText:/can’t answer/}).waitFor()
+  await button(desktop,'Hide answer').click()
+  console.log('PASS scorecard question and refusal')
   await checkWidth(phone)
   await button(phone,'Predict over '+target.over).click()
   await choose(desktop,'6–10')

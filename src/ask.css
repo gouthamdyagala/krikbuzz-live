@@ -1,0 +1,22 @@
+.ask{background:linear-gradient(105deg,#f0ecff,#fff);border-radius:16px;border:1px solid #d7d1fa;padding:11px 14px}
+.ask form,.suggestions{display:flex;align-items:center;gap:5px}
+.askTitle{color:#5331c1;font-size:14px;font-weight:700;white-space:nowrap;padding:9px 12px 9px 4px;gap:6px}
+.ask input{flex:1;font-size:14px;border:none;background:transparent;border-left:1px solid #d9d2f0;border-radius:0;height:34px}
+.ask .send{border-radius:50%;width:36px;height:36px;min-height:36px;padding:0}
+.mic{border-radius:50%;color:#505478}
+.response{margin-top:12px;border-top:1px solid #dfdaf1;padding:10px 0 2px;overflow-wrap:anywhere}
+.suggestions{flex-wrap:wrap;margin-bottom:9px}
+.suggestions button{border-radius:14px;font-size:12px;padding:7px 10px;background:white;color:#4d3b8a;border:1px solid #e3def4}
+.suggestions button:hover{background:#eae5ff}
+.suggestions button:last-child{margin-left:auto}
+.answer p{margin:5px 0;color:#221e42;font-weight:550;line-height:1.5}
+.ask [role=alert]{color:#972248}
+.description svg{color:#5a35c8;margin-right:4px}
+@media(max-width:620px){
+  .ask{padding:8px 12px 10px}
+  .ask form{flex-wrap:wrap;gap:4px}
+  .askTitle{width:100%;padding:3px 0;font-size:13px}
+  .ask input{font-size:16px;padding:0 4px;border:0}
+  .ask input::placeholder{font-size:13px}
+  .ask .mic{padding:7px}
+}

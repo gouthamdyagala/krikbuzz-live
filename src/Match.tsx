@@ -97,7 +97,7 @@ export function MatchPanel({data}:{data:Snapshot}) {
               <span className="number">{b.over-1}.{b.ball}</span>
               <Chip ball={b}/>
               <div className="description"><strong>{b.bowler} <span>to</span> {b.batter}</strong>
-              <p>{b.ai&&<Sparkles size={13} aria-label="AI commentary"/>}{line.charAt(0).toUpperCase()+line.slice(1)}</p></div>
+              <p>{b.ai&&<Sparkles size={13} aria-label="AI-assisted commentary"/>}{line.charAt(0).toUpperCase()+line.slice(1)}</p></div>
               {i===0&&b.seq===data.ball.seq&&<span className="latest"><Zap size={12}/>Latest</span>}
             </div>
           </div>
