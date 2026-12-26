@@ -98,6 +98,14 @@ Tests on 26 December 2026 used [application revision cf7147d](https://github.com
 
 These are point-in-time results from the earlier release. Multi-instance delivery, a 100,000-fan load and a manual screen-reader audit remain outside the verified scope.
 
+## Phase 5 on Railway
+
+On 26 December 2026, the [public match](https://krikbuzz-live-production-5a0336e9.up.railway.app/) served [release 1a31b79](https://github.com/gouthamdyagala/krikbuzz-live/releases/tag/demo-1a31b79). All 17 app shell files and the service worker matched the packaged files byte for byte. Health, match, manifest and public push key requests returned HTTP 200.
+
+- **Fan-out.** The public load test received 250 ordered deliveries across 50 connections. Receipt-time upper bounds were 271 ms at p95 and 278 ms maximum. A reconnect replayed two missed deliveries. The simulator interval observed in the browser was 2.95 seconds.
+- **Offline.** Chrome reported no installation eligibility errors. After closing the tab, a new offline tab showed the saved batting table at sequence 4143. It resumed at 4145 on reconnect.
+- **Browser.** At 320, 375 and 1366 pixels, checks passed for keyboard focus, pause and resume, tabs and horizontal overflow. The live wicket banner appeared at 158/5. Dictation populated the question field with simulated speech. Web Push delivery to a physical device, real microphone input, audible playback and manual installation remain open.
+
 ## Bonus checks
 
 The [Chrome test](../tests/bonus.browser.ts) uses a temporary profile and a local server on a temporary port. It checks Chrome installability, a 320 px viewport, a cold offline tab, saved batting figures, reconnect without replay banners and an actual live wicket banner. It simulates speech recognition, playback, cancellation, permission denial and typed fallback. It also simulates browser subscription, opt-out, returning to live play on a notification click and a push event after closing the match tab. The [server tests](../tests/push.test.ts) use real Web Push request encryption with a fake transport and check restart and expiration handling.

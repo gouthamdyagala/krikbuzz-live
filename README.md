@@ -69,7 +69,7 @@ Copy [`.env.example`](.env.example) to `.env` at the repository root if you need
 
 Run `npm test` for the isolated suite. After building, run `npm run test:fans` and `npm run test:bonus` with Chrome installed. With the local server running, run `npm run load` in a second terminal. The optional `npm run test:groq` sends synthetic requests against the configured provider and uses quota.
 
-On 26 December 2026, 50 clients on Railway each received five consecutive live balls. All 250 receipts were within a **330 ms upper bound** in that run. See [the test method and scope](docs/TESTING.md) for replay, measurement and limitations.
+On 26 December 2026, 50 clients on Railway each received five consecutive live balls. All 250 receipts were within a **278 ms upper bound** in the [Phase 5 run](docs/TESTING.md#phase-5-on-railway). See [the test method and scope](docs/TESTING.md) for replay, measurement and limitations.
 
 ## Feature status
 
@@ -84,9 +84,9 @@ On 26 December 2026, 50 clients on Railway each received five consecutive live b
 | M7 · Interface | Responsive views, loading and error states, keyboard controls and live score announcements | Tested in Chrome. Manual screen-reader testing remains open. |
 | G1 · Multi-instance hub | Planned | One Node process today. Redis is not deployed. |
 | G2 · Innings summary | Three verified highlights | Groq selects the ordering when available. |
-| Offline PWA | Installable app shell and saved scorecard | Chrome installability and offline reopening tested locally. |
+| Offline PWA | Installable app shell and saved scorecard | Chrome installability and offline reopening verified on Railway. |
 | Voice | Editable dictation and answer playback | Simulated browser speech APIs. Physical microphone and speaker checks remain open. |
-| Wicket alerts | In-app banners and opt-in Web Push | Local live banner, encrypted requests and simulated notification handling tested. Device delivery remains open. |
+| Wicket alerts | In-app banners and opt-in Web Push | Live banner verified on Railway. Encrypted requests and simulated notification handling tested locally. Device delivery remains open. |
 
 ## Deployment
 

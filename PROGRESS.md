@@ -1,12 +1,13 @@
 # Krikbuzz Live | Build journal
 
-## 26 December 2026 | Phase 5 local verification
+## 26 December 2026 | Phase 5 release verification
 
 - [x] Chrome installability check, reopening the saved scorecard offline and ordered recovery without repeated wicket banners.
 - [x] Editable voice question, answer playback, cancellation and permission handling using simulated speech.
 - [x] In-app wicket banner, Web Push registration and removal, encrypted request generation, subscription persistence and simulated push handling with the tab closed.
 - [x] Build, 21 tests and both browser suites. [Reproduction and device checks](docs/TESTING.md#bonus-checks)
-- [ ] Verify the deployed build and confirm installation, microphone, speaker and background delivery on a physical device.
+- [x] Deployed [1a31b79](https://github.com/gouthamdyagala/krikbuzz-live/releases/tag/demo-1a31b79) on Railway. Verified all public app files, a fresh offline tab, a live wicket banner and 250 ordered deliveries to 50 clients. [Production checks](docs/TESTING.md#phase-5-on-railway)
+- [ ] Confirm installation, microphone, speaker and background delivery on a physical device.
 
 ## 26 December 2026 | Earlier release verification
 
