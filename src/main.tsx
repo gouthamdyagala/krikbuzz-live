@@ -49,6 +49,7 @@ function App(){
   </main>
   const view=paused ?? data
   return <>
+    <a className="skip" href="#match">Skip to match</a>
     <header><div>
       <h1><img src="/ball.svg" alt=""/>Krikbuzz<span>Live</span></h1>
       <small><Radio size={18}/> Match centre</small>
@@ -61,7 +62,7 @@ function App(){
         <UserRound size={17}/><span>{session?.user.name ?? 'Sign in'}</span>
       </button>
     </div></header>
-    <main>
+    <main id="match" tabIndex={-1}>
       <div role="status" aria-atomic="true" className="connection">
         {status==='Offline'?<p className="notice"><WifiOff size={18}/>Offline · Last ball {new Date(data.ball.timestamp).toLocaleString()}. Reconnecting…</p>:
           status==='Connecting'?<p className="notice"><RefreshCw size={18}/>Checking for missed deliveries…</p>:
@@ -85,7 +86,12 @@ function App(){
           <MatchPanel data={view}/>
           <Players {...view}/>
         </div>
-        <div className="fanColumn" data-open={mobile}>
+        <div className="fanColumn" data-open={mobile} onKeyDown={e=>{
+          if(e.key==='Escape' && mobile && !e.defaultPrevented && !e.currentTarget.querySelector('dialog[open]')){
+            const trigger=document.querySelector<HTMLButtonElement>('.quick [aria-expanded=true]')
+            if(trigger?.offsetWidth){expand(null);trigger.focus()}
+          }
+        }}>
           <Predict key={'predict-'+(session?.user.id ?? 'guest')} ball={data.ball} {...fan}/>
           <ChatBox key={session?.user.id ?? 'guest'} chat={data.chat} {...fan}/>
         </div>

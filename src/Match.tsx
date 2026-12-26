@@ -16,7 +16,7 @@ export function Hero({data,status,behind,toggle}:{data:Snapshot;status:string;be
   const remaining=120-b.legalBalls
   const needed=c.target-b.score
   const result = needed<=0 ? battingTeam.name+' win by '+(10-b.wickets)+' wickets' : needed===1 ? 'Match tied' : opponent.name+' win by '+(needed-1)+' runs'
-  return <section className="hero" aria-label={paused?'Paused scoreboard':'Live scoreboard'}>
+  return <section className="hero" aria-label={paused?'Paused scoreboard':status+' scoreboard'}>
     <div className="stadium">
       <div className="meta">
         <div className="row"><b className={'status '+label}><i/>{label}</b>
@@ -34,8 +34,12 @@ export function Hero({data,status,behind,toggle}:{data:Snapshot;status:string;be
       <div className="teams">
         <div className="team first">
           <img src={'/'+battingTeam.code.toLowerCase()+'.svg'} alt=""/>
-          <div><h2>{battingTeam.name} <span className="bat" title="Batting" aria-label="Batting"/></h2>
-          <div className="score" aria-live="polite" aria-atomic="true">{b.score}/{b.wickets} <small>({overs(b.legalBalls)})</small></div></div>
+          <div><h2>{battingTeam.name} <span className="srOnly">batting</span></h2>
+          <div className="score" aria-live="polite" aria-atomic="true">
+            <span aria-hidden="true">{b.score}/{b.wickets} <small>({overs(b.legalBalls)})</small></span>
+            <span className="srOnly">{b.outcome==='W'?'Wicket. '+b.batter+' out. ':''}
+              {battingTeam.name}, {b.score} runs for {b.wickets} wickets after {b.legalBalls} legal balls.</span>
+          </div></div>
         </div>
         <div className="vs">VS</div>
         <div className="team second">
@@ -62,12 +66,12 @@ export function Hero({data,status,behind,toggle}:{data:Snapshot;status:string;be
 function Scorecard({card:c}:{card:Card}) {
   return <div className="cardTable">
     <h3>{batting(c.innings).name} batting</h3>
-    <table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+    <table aria-label={batting(c.innings).name+' batting'}><thead><tr><th>Batter</th><th aria-label="Runs">R</th><th aria-label="Balls faced">B</th><th aria-label="Fours">4s</th><th aria-label="Sixes">6s</th><th aria-label="Strike rate">SR</th></tr></thead>
     <tbody>{c.bat.map((p,i)=>(p.out||i===c.strike||i===c.partner)&&<tr key={p.name}>
       <td>{p.name}{p.out?<small> out</small>:i===c.strike?' *':''}</td><td>{p.runs}</td><td>{p.balls}</td><td>{p.fours}</td><td>{p.sixes}</td><td>{p.balls?(p.runs*100/p.balls).toFixed(1):'–'}</td></tr>)}</tbody></table>
     <p>Extras <b>{c.extras}</b> · * On strike</p>
     <h3>{bowling(c.innings).name} bowling</h3>
-    <table><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
+    <table aria-label={bowling(c.innings).name+' bowling'}><thead><tr><th>Bowler</th><th aria-label="Overs">O</th><th aria-label="Runs conceded">R</th><th aria-label="Wickets">W</th><th aria-label="Economy rate">Econ</th></tr></thead>
     <tbody>{c.bowl.filter(p=>p.balls||p.runs).map(p=><tr key={p.name}><td>{p.name}</td><td>{overs(p.balls)}</td><td>{p.runs}</td><td>{p.wickets}</td><td>{rate(p.runs,p.balls)}</td></tr>)}</tbody></table>
   </div>
 }
@@ -97,7 +101,7 @@ export function MatchPanel({data}:{data:Snapshot}) {
       </label>}
     </div>
     {tab===1 ? <Scorecard card={data.card}/> : tab===2 ? <Stats data={data}/> :
-      <div className="feed" tabIndex={0} aria-label="Ball by ball">
+      <div className="feed" tabIndex={0} role="region" aria-label="Ball by ball">
         {!balls.length&&<p className="empty">No {filter.toLowerCase()} this innings yet.</p>}
         {balls.map((b,i)=>{
           const line=b.commentary.split(', ').slice(1).join(', ')
