@@ -1,5 +1,14 @@
 # Krikbuzz Live | Build journal
 
+## 27 December 2026 | Day 5
+
+- [x] Show the recovery count only after the socket confirms the contiguous head. Test a sequence gap, duplicate, interrupted replay, premature ready and innings change.
+- [x] Add keyboard navigation, clearer score announcements and axe-core checks on six views.
+- [x] Validate cached scorecards and test simultaneous predictions from different sessions of one fan.
+- [x] Cite the score at question time, distinguish local answers from model choices and refuse unsupported qualifiers. Test timeouts and delayed answers.
+- [x] Publish [release 9538bfe](https://github.com/gouthamdyagala/krikbuzz-live/releases/tag/demo-9538bfe) to the existing Railway service. [Production verification](docs/TESTING.md#day-5-on-railway)
+- [ ] Physical-device installation, microphone, speaker, background push and a manual screen-reader check.
+
 ## 26 December 2026 | Phase 5 release verification
 
 - [x] Chrome installability check, reopening the saved scorecard offline and ordered recovery without repeated wicket banners.

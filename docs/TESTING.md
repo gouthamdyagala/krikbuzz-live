@@ -99,6 +99,15 @@ Tests on 26 December 2026 used [application revision cf7147d](https://github.com
 
 These are point-in-time results from the earlier release. Multi-instance delivery, a 100,000-fan load and a manual screen-reader audit remain outside the verified scope.
 
+## Day 5 on Railway
+
+The 27 December 2026 run used [release 9538bfe](https://github.com/gouthamdyagala/krikbuzz-live/releases/tag/demo-9538bfe). All 18 public files, including the service worker, matched the packaged bytes. A fresh checkout passed the build, 32 tests and all three browser suites.
+
+- The public load test delivered 250 ordered messages to 50 clients over five balls. The p95 upper bound was 212 ms and the maximum was 232 ms. Reconnection replayed two missed deliveries.
+- In an isolated Chrome profile the scorecard reopened offline at sequence 6914. Reconnection caught up to 6916 and announced two missed deliveries. Pause, Go live, focus return and tab navigation worked at 320, 375 and 1366 pixels.
+- The live answer at sequence 6905 reported India at 119/1 after 11.2 overs. Its citation matched the corresponding stored ball. The server refused a question with an unsupported qualifier without supplying a citation.
+- Local axe-core checks reported zero violations in the live feed, scorecard, stats, mobile sign-in, mobile alerts and mobile chat views. The tests cover selected WCAG A and AA rules. They do not establish full accessibility or replace checking with a screen reader.
+
 ## Phase 5 on Railway
 
 On 26 December 2026, the [public match](https://krikbuzz-live-production-5a0336e9.up.railway.app/) served [release 1a31b79](https://github.com/gouthamdyagala/krikbuzz-live/releases/tag/demo-1a31b79). All 17 app shell files and the service worker matched the packaged files byte for byte. Health, match, manifest and public push key requests returned HTTP 200.

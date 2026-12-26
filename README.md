@@ -69,7 +69,7 @@ Copy [`.env.example`](.env.example) to `.env` at the repository root if you need
 
 Run `npm test` for the isolated suite. After building, run `npm run test:fans`, `npm run test:bonus` and `npm run test:accessibility` with Chrome installed. With the local server running, run `npm run load` in a second terminal. The optional `npm run test:groq` sends synthetic requests against the configured provider and uses quota.
 
-On 26 December 2026, 50 clients on Railway each received five consecutive live balls. All 250 receipts were within a **278 ms upper bound** in the [Phase 5 run](docs/TESTING.md#phase-5-on-railway). See [the test method and scope](docs/TESTING.md) for replay, measurement and limitations.
+On 27 December 2026, 50 clients on Railway each received five consecutive live balls. All 250 receipts were within a **232 ms upper bound** in the [Day 5 run](docs/TESTING.md#day-5-on-railway). See [the test method and scope](docs/TESTING.md) for replay, measurement and limitations.
 
 ## Feature status
 
